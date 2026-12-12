@@ -1,0 +1,108 @@
+{
+  "finishedAt": "2026-12-12T09:36:34.375Z",
+  "results": [
+    {
+      "name": "Finviz Economic Calendar",
+      "file": "economic-calendar.png",
+      "ok": true
+    },
+    {
+      "name": "Yahoo Earnings Calendar",
+      "file": "earnings-calendar.png",
+      "ok": false,
+      "error": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('section[data-testid=\"calendar-event-table\"]').first() to be visible\n"
+    },
+    {
+      "name": "SpotGamma Earnings",
+      "file": "spotgamma-earnings.png",
+      "ok": true
+    },
+    {
+      "name": "Heat Map - Daily",
+      "file": "heatmap_d.png",
+      "ok": true
+    },
+    {
+      "name": "Heat Map - Weekly",
+      "file": "heatmap_w.png",
+      "ok": true
+    },
+    {
+      "name": "CNN Fear and Greed",
+      "file": "fear-greed.png",
+      "ok": true
+    },
+    {
+      "name": "AAII Sentiment Survey",
+      "file": "aaii.png",
+      "ok": false,
+      "error": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('section#historical .ssv2-card').first() to be visible\n"
+    },
+    {
+      "name": "Total Put/Call Ratio",
+      "file": "cpc.png",
+      "ok": true
+    },
+    {
+      "name": "COT Index",
+      "file": "cot.png",
+      "ok": true
+    },
+    {
+      "name": "CME FedWatch Tool",
+      "file": "cme.png",
+      "ok": false,
+      "error": "FedWatch probabilities table not found: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('iframe[src*=\"IntegratedFedWatchTool\"], iframe[src*=\"fedwatch\" i]').first().contentFrame().locator('table.grid-thm').first() to be visible\n"
+    },
+    {
+      "name": "FRED T10Y3M",
+      "file": "t10y3m.png",
+      "ok": true
+    },
+    {
+      "name": "StockCharts USHL",
+      "file": "ushl.png",
+      "ok": true
+    },
+    {
+      "name": "StockCharts VIX",
+      "file": "vix.png",
+      "ok": true
+    },
+    {
+      "name": "StockCharts HYIOAS",
+      "file": "hyioas.png",
+      "ok": true
+    },
+    {
+      "name": "Dynamic Yield Curve",
+      "file": "yieldcurve.png",
+      "ok": true
+    },
+    {
+      "name": "SP500 Percent Above 50/200 MA",
+      "file": "abv50200_SP500.png",
+      "ok": true
+    },
+    {
+      "name": "COMPQ Percent Above 50/200 MA",
+      "file": "abv50200_COMPQ.png",
+      "ok": true
+    },
+    {
+      "name": "INDU Percent Above 50/200 MA",
+      "file": "abv50200_INDU.png",
+      "ok": true
+    },
+    {
+      "name": "NYA Percent Above 50/200 MA",
+      "file": "abv50200_NYA.png",
+      "ok": true
+    },
+    {
+      "name": "finviz",
+      "file": "finviz.png",
+      "ok": true
+    }
+  ]
+}
