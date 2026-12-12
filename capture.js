@@ -502,59 +502,94 @@ function distFromCumulative(meetings) {
 // Try the official image first; fall back to self-render on any failure.
 
 async function tryQuikStrikeFedWatch(page, targetFile) {
-  const params = 'viewitemid=IntegratedFedWatchTool&userId=lwolf&jobRole=&company=&companyType=';
-  const entryUrl = `https://cmegroup-tools.quikstrike.net/User/QuikStrikeTools.aspx?${params}`;
+  const fullParams = 'viewitemid=IntegratedFedWatchTool&userId=lwolf&jobRole=&company=&companyType=';
+  const bareParams = 'viewitemid=IntegratedFedWatchTool';
+  const referer = 'https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html';
+  const ptreeSel = '#ctl00_MainContent_ucViewControl_IntegratedFedWatchTool_lbPTree';
   await page.setViewportSize({ width: 1400, height: 1500 });
-  await page.goto(entryUrl, {
-    waitUntil: 'domcontentloaded', timeout: 60000,
-    referer: 'https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html'
-  });
-  // Entry page is a JS shell ("Loading View..."); if it does not navigate
-  // to the view itself, follow the session cache to QuikStrikeView.aspx.
-  const ptree = page.locator('#ctl00_MainContent_ucViewControl_IntegratedFedWatchTool_lbPTree');
-  try {
-    await ptree.waitFor({ state: 'visible', timeout: 20000 });
-  } catch (_) {
-    const cache = await page.evaluate(() => {
-      const el = document.getElementById('global_instanceCache');
-      return el ? el.value : '';
-    }).catch(() => '');
-    if (!cache) throw new Error('QuikStrike entry: no session cache and no FedWatch view');
-    await page.goto(`https://cmegroup-tools.quikstrike.net/User/QuikStrikeView.aspx?${params}&${cache}`, {
-      waitUntil: 'domcontentloaded', timeout: 60000, referer: entryUrl
-    });
-    await ptree.waitFor({ state: 'visible', timeout: 30000 });
+
+  async function pageState(label, resp) {
+    const s = await page.evaluate(() => ({
+      title: document.title,
+      cache: (document.getElementById('global_instanceCache') || {}).value || '',
+      ptree: !!document.getElementById('ctl00_MainContent_ucViewControl_IntegratedFedWatchTool_lbPTree'),
+      body: (document.body ? document.body.innerText || '' : '').replace(/\s+/g, ' ').slice(0, 220)
+    })).catch(e => ({ title: '?', cache: '', ptree: false, body: e.message }));
+    console.log(`QuikStrike ${label}: status=${resp ? resp.status() : '?'} url=${page.url()} title="${s.title}" cache=${s.cache ? 'yes' : 'no'} ptree=${s.ptree} body="${s.body}"`);
+    return s;
   }
-  await ptree.click({ timeout: 15000 });
-  const table = page.locator('table.grid-thm').filter({
-    has: page.locator('text=Conditional Meeting Probabilities')
-  }).first();
-  await table.waitFor({ state: 'visible', timeout: 45000 });
-  await sleep(1500);
-  const info = await table.evaluate(el => ({
-    text: (el.innerText || '').replace(/\s+/g, ' '),
-    pctCells: (el.innerText.match(/\d+\.\d%/g) || []).length
-  }));
-  if (!/MEETING DATE/i.test(info.text) || info.pctCells < 20) {
-    throw new Error(`QuikStrike table validation failed: pctCells=${info.pctCells} text="${info.text.slice(0, 200)}"`);
+
+  // Attempts in order; run #171 fell back fast, consistent with the entry
+  // returning the "QuikStrike Error" page (also seen on plain fetch), so
+  // log each attempt's state and try parameter/cookie variants before
+  // giving up to the self-render.
+  const attempts = [
+    { label: 'entry-full', url: `https://cmegroup-tools.quikstrike.net/User/QuikStrikeTools.aspx?${fullParams}`, params: fullParams },
+    { label: 'entry-bare', url: `https://cmegroup-tools.quikstrike.net/User/QuikStrikeTools.aspx?${bareParams}`, params: bareParams },
+    { label: 'view-bare', url: `https://cmegroup-tools.quikstrike.net/User/QuikStrikeView.aspx?${bareParams}`, params: bareParams },
+    { label: 'entry-full-after-cme', url: `https://cmegroup-tools.quikstrike.net/User/QuikStrikeTools.aspx?${fullParams}`, params: fullParams, warmCme: true }
+  ];
+  let lastErr = null;
+  for (const attempt of attempts) {
+    try {
+      if (attempt.warmCme) {
+        await page.goto(referer, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(e =>
+          console.log(`QuikStrike warm-cme goto failed: ${e.message.split('\n')[0]}`));
+      }
+      const resp = await page.goto(attempt.url, { waitUntil: 'domcontentloaded', timeout: 45000, referer });
+      let state = await pageState(attempt.label, resp);
+      if (/QuikStrike Error/i.test(state.title)) throw new Error(`${attempt.label}: QuikStrike Error page`);
+      const ptree = page.locator(ptreeSel);
+      try {
+        await ptree.waitFor({ state: 'visible', timeout: 15000 });
+      } catch (_) {
+        state = await pageState(`${attempt.label}-after-wait`, null);
+        if (!state.cache) throw new Error(`${attempt.label}: no session cache and no FedWatch view (title="${state.title}")`);
+        const resp2 = await page.goto(
+          `https://cmegroup-tools.quikstrike.net/User/QuikStrikeView.aspx?${attempt.params}&${state.cache}`,
+          { waitUntil: 'domcontentloaded', timeout: 45000, referer: attempt.url });
+        state = await pageState(`${attempt.label}-view`, resp2);
+        if (/QuikStrike Error/i.test(state.title)) throw new Error(`${attempt.label}: QuikStrike Error page on view`);
+        await ptree.waitFor({ state: 'visible', timeout: 20000 });
+      }
+      await ptree.click({ timeout: 15000 });
+      await page.waitForLoadState('domcontentloaded', { timeout: 30000 }).catch(() => {});
+      const table = page.locator('table').filter({
+        has: page.locator('text=Conditional Meeting Probabilities')
+      }).first();
+      await table.waitFor({ state: 'visible', timeout: 30000 });
+      await sleep(1500);
+      const info = await table.evaluate(el => ({
+        text: (el.innerText || '').replace(/\s+/g, ' '),
+        pctCells: (el.innerText.match(/\d+\.\d%/g) || []).length
+      }));
+      if (!/MEETING DATE/i.test(info.text) || info.pctCells < 20) {
+        throw new Error(`QuikStrike table validation failed: pctCells=${info.pctCells} text="${info.text.slice(0, 200)}"`);
+      }
+      const box = await table.boundingBox();
+      if (!box || box.width < 500 || box.height < 200) {
+        throw new Error(`QuikStrike table too small: ${JSON.stringify(box)}`);
+      }
+      const clipY = Math.max(0, box.y - 340);
+      const clip = {
+        x: Math.max(0, box.x - 20),
+        y: clipY,
+        width: Math.min(1400, box.width + 40),
+        height: (box.y + box.height + 20) - clipY
+      };
+      await page.screenshot({ path: targetFile, clip });
+      const asOf = await page.evaluate(() => {
+        const m = (document.body.innerText || '').match(/Data as of [^\n]*/);
+        return m ? m[0] : 'as-of unknown';
+      }).catch(() => 'as-of unknown');
+      console.log(`Saved FedWatch table (QuikStrike official via ${attempt.label}, ${Math.round(clip.width)}x${Math.round(clip.height)}, ${info.pctCells} pct cells, ${asOf})`);
+      return;
+    } catch (e) {
+      lastErr = e;
+      console.error(`QuikStrike attempt ${attempt.label} failed: ${e.message.split('\n')[0]}`);
+    }
   }
-  const box = await table.boundingBox();
-  if (!box || box.width < 500 || box.height < 200) {
-    throw new Error(`QuikStrike table too small: ${JSON.stringify(box)}`);
-  }
-  // Clip from above the table (FED FUND FUTURES strip / title) to table end.
-  const clip = {
-    x: Math.max(0, box.x - 20),
-    y: Math.max(0, box.y - 340),
-    width: Math.min(1400, box.width + 40),
-    height: box.height + 360
-  };
-  await page.screenshot({ path: targetFile, clip });
-  const asOf = await page.evaluate(() => {
-    const m = (document.body.innerText || '').match(/Data as of [^\n]*/);
-    return m ? m[0] : 'as-of unknown';
-  }).catch(() => 'as-of unknown');
-  console.log(`Saved FedWatch table (QuikStrike official, ${Math.round(clip.width)}x${Math.round(clip.height)}, ${info.pctCells} pct cells, ${asOf})`);
+  throw lastErr || new Error('QuikStrike: all attempts failed');
 }
 
 async function handleCME(page, site, targetFile) {
