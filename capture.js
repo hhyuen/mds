@@ -592,13 +592,132 @@ async function tryQuikStrikeFedWatch(page, targetFile) {
   throw lastErr || new Error('QuikStrike: all attempts failed');
 }
 
+
+// ---------- CME FedWatch official numbers via QuikStrike HTML ----------
+// Plain fetch (no browser): entry -> session cache -> view -> ASP.NET
+// postback lbPTree. Key detail: exclude the ctl00$buttonDefaultSubmit
+// submit field from the postback payload, otherwise the server silently
+// returns the Current view unchanged. Verified 2026-12-12: official
+// table Jan-27 19.6/80.4 and Fed Fund Futures strip parse exactly.
+async function fetchOfficialFedWatch() {
+  const params = 'viewitemid=IntegratedFedWatchTool&userId=lwolf&jobRole=&company=&companyType=';
+  const base = 'https://cmegroup-tools.quikstrike.net/User/';
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36';
+  const entryRes = await fetch(`${base}QuikStrikeTools.aspx?${params}`, {
+    headers: { 'User-Agent': ua, 'Referer': 'https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html' }
+  });
+  if (!entryRes.ok) throw new Error(`QuikStrike entry HTTP ${entryRes.status}`);
+  const entry = await entryRes.text();
+  const cacheM = entry.match(/insid=\d+&qsid=[a-f0-9-]+/);
+  if (!cacheM) throw new Error('QuikStrike entry: no session cache');
+  const viewUrl = `${base}QuikStrikeView.aspx?${params}&${cacheM[0]}`;
+  const viewRes = await fetch(viewUrl, { headers: { 'User-Agent': ua, 'Referer': entryRes.url } });
+  if (!viewRes.ok) throw new Error(`QuikStrike view HTTP ${viewRes.status}`);
+  const view = await viewRes.text();
+  const asOfM = view.match(/Data as of [^<]+/);
+  const asOf = asOfM ? asOfM[0].trim() : 'as-of unknown';
+  const fields = new URLSearchParams();
+  for (const m of view.matchAll(/<input[^>]+name="([^"]+)"[^>]*?(?:value="([^"]*)")?[^>]*>/g)) {
+    if (/buttonDefaultSubmit/.test(m[1])) continue;
+    fields.set(m[1], m[2] || '');
+  }
+  fields.set('__EVENTTARGET', 'ctl00$MainContent$ucViewControl_IntegratedFedWatchTool$lbPTree');
+  fields.set('__EVENTARGUMENT', '');
+  const postRes = await fetch(viewUrl, {
+    method: 'POST',
+    headers: { 'User-Agent': ua, 'Referer': viewUrl, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: fields.toString()
+  });
+  if (!postRes.ok) throw new Error(`QuikStrike postback HTTP ${postRes.status}`);
+  const html = await postRes.text();
+  const text = stripTags(html);
+  const stripM = text.match(/Fed Fund Futures\s+((?:ZQ[A-Z]\d\s+)+)((?:\d+\.\d{4}\s*)+)/i);
+  let strip = [];
+  if (stripM) {
+    const syms = stripM[1].trim().split(/\s+/);
+    const prices = stripM[2].trim().split(/\s+/).map(Number);
+    strip = syms.slice(0, 6).map((label, i) => ({ label, price: prices[i] }));
+  }
+  const tblM = text.match(/Conditional Meeting Probabilities\s+Meeting Date\s+((?:\d+-\d+\s+)+)([\s\S]*?)(?:As of|Loading)/i);
+  if (!tblM) throw new Error('QuikStrike: Conditional Meeting Probabilities table not found');
+  const cols = tblM[1].trim().split(/\s+/);
+  const rows = [];
+  const rowRe = new RegExp(`(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})((?:\\s+\\d+\\.\\d%){${cols.length}})`, 'g');
+  let rm;
+  while ((rm = rowRe.exec(tblM[2]))) {
+    const values = rm[4].trim().split(/\s+/).map(v => parseFloat(v));
+    rows.push({ dateLabel: `${+rm[2]}/${+rm[1]}/${rm[3]}`, values });
+  }
+  if (rows.length < 5) throw new Error(`QuikStrike: only ${rows.length} meeting rows parsed`);
+  for (const r of rows) {
+    const sum = r.values.reduce((a, b) => a + b, 0);
+    if (Math.abs(sum - 100) > 1.5) throw new Error(`QuikStrike row ${r.dateLabel} sums to ${sum.toFixed(1)}%`);
+  }
+  return { strip, cols, rows, asOf };
+}
+
+async function renderFedWatchTable(page, targetFile, strip, cols, rows, sourceNote) {
+  const stripHtml = strip.length ? `
+    <div class="strip-title">FedWatch Tool</div>
+    <table class="strip"><tr><th colspan="${strip.length}">FED FUND FUTURES</th></tr>
+    <tr>${strip.map(q => `<td class="sym">${q.label}</td>`).join('')}</tr>
+    <tr>${strip.map(q => `<td>${q.price.toFixed(4)}</td>`).join('')}</tr></table>` : `
+    <div class="strip-title">FedWatch Tool</div>`;
+  const bodyRows = rows.map(r => {
+    const maxV = Math.max(...r.values);
+    const cells = r.values.map(v =>
+      `<td class="${v === maxV ? 'max' : ''}">${v.toFixed(1)}%</td>`).join('');
+    return `<tr><td class="mdate">${r.dateLabel}</td>${cells}</tr>`;
+  }).join('');
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+    body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#111}
+    #card{width:1100px;padding:30px 36px;background:#fff;box-sizing:border-box}
+    .strip-title{font-size:30px;margin-bottom:18px}
+    table{border-collapse:collapse;margin:0 auto}
+    .strip{margin-bottom:30px}
+    .strip th,.strip td{border:1px solid #bbb;padding:10px 22px;font-size:21px;text-align:center}
+    .strip th{letter-spacing:1px}
+    .strip .sym{font-weight:700}
+    .prob th,.prob td{border:1px solid #bbb;padding:12px 16px;font-size:21px;text-align:center;min-width:92px}
+    .prob td{background:#fffbe6}
+    .prob td.max{background:#cfe8f5}
+    .prob td.mdate{background:#fff;font-weight:700;text-align:right;min-width:150px}
+    .prob th.title{font-size:22px;letter-spacing:.5px;background:#fff}
+    .src{color:#888;font-size:15px;margin-top:16px;text-align:center}
+  </style></head><body><div id="card">
+    ${stripHtml}
+    <table class="prob">
+      <tr><th></th><th class="title" colspan="${cols.length}">CME FEDWATCH TOOL - CONDITIONAL MEETING PROBABILITIES</th></tr>
+      <tr><th>MEETING<br>DATE</th>${cols.map(c => `<th>${c}</th>`).join('')}</tr>
+      ${bodyRows}
+    </table>
+    <div class="src">${esc(sourceNote)}</div>
+  </div></body></html>`;
+  return renderCard(page, html, targetFile, 1100);
+}
+
 async function handleCME(page, site, targetFile) {
+  // 1) Official QuikStrike screenshot in browser.
   try {
     await tryQuikStrikeFedWatch(page, targetFile);
+    site._fedwatch = { source: 'official QuikStrike screenshot' };
     return;
   } catch (e) {
-    console.error(`QuikStrike direct failed (${e.message.split('\n')[0]}); falling back to self-rendered FedWatch`);
+    console.error(`QuikStrike screenshot failed (${e.message.split('\n')[0]}); trying official numbers via HTML`);
   }
+  // 2) Official numbers parsed from QuikStrike HTML, rendered in CME layout.
+  try {
+    const fw = await fetchOfficialFedWatch();
+    const box = await renderFedWatchTable(page, targetFile, fw.strip, fw.cols, fw.rows,
+      `Official CME FedWatch data via QuikStrike, rendered · ${fw.asOf}`);
+    site._fedwatch = { source: 'official QuikStrike data, rendered', asOf: fw.asOf };
+    console.log(`Saved FedWatch table (official QuikStrike data, rendered, ${Math.round(box.width)}x${Math.round(box.height)}, ${fw.asOf}): ` +
+      `first meeting ${fw.rows[0].dateLabel} ${fw.cols.map((c, i) => `${c}=${fw.rows[0].values[i].toFixed(1)}%`).join(' ')}`);
+    return;
+  } catch (e) {
+    console.error(`QuikStrike HTML official data failed (${e.message.split('\n')[0]}); falling back to computed FedWatch`);
+  }
+  // 3) rateprobability OIS, 4) ZQ self-calculated (inside self-render).
   await handleCMESelfRender(page, site, targetFile);
 }
 
@@ -627,7 +746,14 @@ async function handleCMESelfRender(page, site, targetFile) {
   let rows = null;
   let strip = [];
   let sourceNote = '';
+  if (rp && rp.rows.length >= 7) {
+    rows = distFromCumulative(meetings.map((m, i) => ({ date: m.date, cumSteps: rp.rows[i].cumSteps })));
+    sourceNote = 'Computed from OIS pricing via rateprobability.com (CME FedWatch layout)';
+    site._fedwatch = { source: 'rateprobability OIS, rendered' };
+    console.log('FedWatch from rateprobability OIS distribution');
+  }
   try {
+    if (rows) throw new Error('OIS already computed');
     const firstKey = monthKey(et.year, et.month);
     const lastMeeting = meetings[meetings.length - 1].date;
     let lastKey = monthKey(lastMeeting.getUTCFullYear(), lastMeeting.getUTCMonth()) + 1;
@@ -643,13 +769,14 @@ async function handleCMESelfRender(page, site, targetFile) {
     }
     rows = computeFedWatch(meetings, prices, effr, et);
     strip = fetched.slice(0, 6);
-    sourceNote = 'Computed from CME 30-Day Fed Funds futures (Yahoo Finance) using CME FedWatch methodology';
+    sourceNote = 'Calculated from CME 30-Day Fed Funds futures (Yahoo Finance) using CME FedWatch methodology';
+    site._fedwatch = { source: 'ZQ futures calculated, rendered' };
     console.log(`FedWatch from ZQ futures: ${fetched.map(q => `${q.label}=${q.price}`).join(' ')}`);
   } catch (e) {
-    console.error(`FedWatch ZQ computation failed (${e.message}); falling back to rateprobability OIS distribution`);
-    if (!rp || rp.rows.length < 7) throw e;
-    rows = distFromCumulative(meetings.map((m, i) => ({ date: m.date, cumSteps: rp.rows[i].cumSteps })));
-    sourceNote = 'Computed from OIS pricing via rateprobability.com (CME FedWatch layout)';
+    if (!rows) {
+      console.error(`FedWatch ZQ computation failed (${e.message})`);
+      throw e;
+    }
   }
 
   // Validate distributions
@@ -974,7 +1101,7 @@ async function captureSite(browser, site) {
     if (!stat || stat.size === 0 || stat.mtimeMs < startedAt - 1000) {
       throw new Error('Screenshot file was not refreshed this run');
     }
-    return { name: site.name, file: site.file, ok: true };
+    return { name: site.name, file: site.file, ok: true, ...(site._fedwatch ? { fedwatch: site._fedwatch } : {}) };
   } catch (error) {
     console.error(`First try failed: ${site.name} -> ${error.message}`);
 
@@ -984,7 +1111,7 @@ async function captureSite(browser, site) {
       if (!stat || stat.size === 0 || stat.mtimeMs < startedAt - 1000) {
         throw new Error('Screenshot file was not refreshed this run');
       }
-      return { name: site.name, file: site.file, ok: true };
+      return { name: site.name, file: site.file, ok: true, ...(site._fedwatch ? { fedwatch: site._fedwatch } : {}) };
     } catch (retryError) {
       // Loud failure: GitHub Actions annotation + status file consumed by
       // create_pdf.py, which marks the stale image in its caption.
