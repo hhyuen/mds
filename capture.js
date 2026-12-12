@@ -14,6 +14,23 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+async function collectDiagnostics(page, site) {
+  const diag = { url: page.url() };
+  try {
+    Object.assign(diag, await page.evaluate(() => ({
+      title: document.title,
+      iframes: Array.from(document.querySelectorAll('iframe')).map(f => f.src).slice(0, 10),
+      bodyStart: (document.body ? document.body.innerText || '' : '').replace(/\s+/g, ' ').slice(0, 500)
+    })));
+  } catch (_) {}
+  try {
+    const diagFile = path.join(screenshotDir, `diag-${site.file}`);
+    await page.screenshot({ path: diagFile });
+    diag.screenshot = `diag-${site.file}`;
+  } catch (_) {}
+  return diag;
+}
+
 async function dismissCommonPopups(page) {
   const selectors = [
     'button[data-testid="elite-features-dialog-close"]',
@@ -67,7 +84,59 @@ async function dismissFinvizElitePopup(page) {
   }
 }
 
-async function handleCME(page, site, targetFile) {
+async function handleAAII(page, site, targetFile) {
+  // Official AAII is behind Imperva/Incapsula: datacenter IPs intermittently
+  // get a JS challenge page with no survey markup (run #167 timeout).
+  // Try official first (broad selectors + text validation), then fall back
+  // to IdleChats' AAII chart, which renders headless (canvas#sentimentChart).
+  const attempts = [
+    {
+      url: site.url,
+      selectors: ['section#historical .ssv2-card', '.ssv2-card', 'section#historical'],
+      expect: 'Recent weekly results'
+    },
+    {
+      url: 'https://idlechats.com/en/aaii-sentiment',
+      selectors: ['.chart-container:has(canvas#sentimentChart)', '.chart-container'],
+      expect: null
+    }
+  ];
+  let lastError = null;
+  for (const attempt of attempts) {
+    try {
+      if (page.url() !== attempt.url) {
+        await page.goto(attempt.url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+      }
+      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+      await dismissCommonPopups(page);
+      await page.evaluate(() => window.scrollBy(0, 600)).catch(() => {});
+      await sleep(2000);
+      for (const selector of attempt.selectors) {
+        const el = page.locator(selector).first();
+        try {
+          await el.waitFor({ state: 'visible', timeout: 12000 });
+        } catch (e) { lastError = e; continue; }
+        if (attempt.expect) {
+          const text = await el.innerText().catch(() => '');
+          if (!text.includes(attempt.expect)) {
+            lastError = new Error(`AAII card missing "${attempt.expect}" (bot wall?): ${text.slice(0, 120)}`);
+            continue;
+          }
+        }
+        await el.scrollIntoViewIfNeeded().catch(() => {});
+        await sleep(1000);
+        await el.screenshot({ path: targetFile });
+        console.log(`Saved AAII screenshot from ${attempt.url} via ${selector}`);
+        return;
+      }
+    } catch (e) { lastError = e; }
+    const diag = await collectDiagnostics(page, site);
+    console.error(`AAII attempt failed for ${attempt.url}: title="${diag.title}" body="${(diag.bodyStart || '').slice(0, 200)}"`);
+  }
+  throw new Error(`AAII capture failed on official + fallback: ${lastError && lastError.message}`);
+}
+
+async function handleCMEOfficial(page, site, targetFile) {
   await page.evaluate((y) => window.scrollBy(0, y), site.preClickScrollY || 400);
   await sleep(1500);
 
@@ -75,7 +144,7 @@ async function handleCME(page, site, targetFile) {
   // Wait for the FedWatch iframe to actually attach instead of assuming it.
   const iframe = page.locator('iframe[src*="IntegratedFedWatchTool"], iframe[src*="fedwatch" i]').first();
   try {
-    await iframe.waitFor({ state: 'attached', timeout: 30000 });
+    await iframe.waitFor({ state: 'attached', timeout: 12000 });
     await iframe.scrollIntoViewIfNeeded().catch(() => {});
   } catch (e) {
     const diag = await page.evaluate(() => ({
@@ -130,6 +199,34 @@ async function handleCME(page, site, targetFile) {
   throw new Error(`FedWatch probabilities table not found: ${lastError && lastError.message}`);
 }
 
+async function handleCME(page, site, targetFile) {
+  // CME serves datacenter IPs an explicit IP-block message (verified
+  // 2026-12-12: HTTP 403 "This IP address is blocked due to suspected web
+  // scraping"), so the FedWatch iframe never loads on GitHub runners.
+  // Try official briefly, then capture MacroFinance's FOMC probability
+  // matrix (same futures-implied conditional probabilities, table.mx).
+  try {
+    await handleCMEOfficial(page, site, targetFile);
+    return;
+  } catch (e) {
+    const diag = await collectDiagnostics(page, site);
+    console.error(`CME official failed (${e.message.slice(0, 160)}); title="${diag.title}" body="${(diag.bodyStart || '').slice(0, 200)}". Falling back to MacroFinance.`);
+  }
+  await page.goto('https://macrofinance.ai/fed-watch/', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  await dismissCommonPopups(page);
+  const table = page.locator('table.mx').first();
+  await table.waitFor({ state: 'visible', timeout: 20000 });
+  const text = await table.innerText().catch(() => '');
+  if (!/Target range/i.test(text)) {
+    throw new Error(`MacroFinance matrix missing Target range header: ${text.slice(0, 120)}`);
+  }
+  await table.scrollIntoViewIfNeeded().catch(() => {});
+  await sleep(1000);
+  await table.screenshot({ path: targetFile });
+  console.log('Saved FedWatch probabilities matrix from MacroFinance fallback');
+}
+
 async function handleYahooEarnings(page, site, targetFile) {
   await page.setViewportSize({ width: 2000, height: 1600 });
   await sleep(1000);
@@ -137,8 +234,23 @@ async function handleYahooEarnings(page, site, targetFile) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(1000);
 
-  const section = page.locator('section[data-testid="calendar-event-table"]').first();
-  await section.waitFor({ state: 'visible', timeout: 15000 });
+  // Yahoo renamed the container: calendar-event-table is gone from the
+  // served HTML (2026-12-12); event-calendar-container is the new testid.
+  let section = null;
+  for (const selector of [
+    '[data-testid="event-calendar-container"]',
+    'section[data-testid="calendar-event-table"]',
+    '[data-testid="calendar-event-pill"]'
+  ]) {
+    const candidate = page.locator(selector).first();
+    try {
+      await candidate.waitFor({ state: 'visible', timeout: 12000 });
+      section = candidate;
+      console.log(`Yahoo earnings container: ${selector}`);
+      break;
+    } catch (_) {}
+  }
+  if (!section) throw new Error('Yahoo earnings calendar container not found (all selectors timed out)');
 
   await section.evaluate(el => {
     el.scrollTop = 0;
@@ -317,7 +429,9 @@ async function runCapture(page, site, targetFile) {
   await sleep(site.waitAfterLoadMs || 5000);
   await dismissCommonPopups(page);
 
-  if (site.name === 'CME FedWatch Tool') {
+  if (site.name === 'AAII Sentiment Survey') {
+    await handleAAII(page, site, targetFile);
+  } else if (site.name === 'CME FedWatch Tool') {
     await handleCME(page, site, targetFile);
   } else if (site.name === 'Yahoo Earnings Calendar') {
     await handleYahooEarnings(page, site, targetFile);
@@ -364,7 +478,8 @@ async function captureSite(browser, site) {
       // Loud failure: GitHub Actions annotation + status file consumed by
       // create_pdf.py, which marks the stale image in its caption.
       console.error(`::error title=Capture failed::${site.name} (${site.file}): ${retryError.message}`);
-      return { name: site.name, file: site.file, ok: false, error: retryError.message };
+      const diag = await collectDiagnostics(page, site);
+      return { name: site.name, file: site.file, ok: false, error: retryError.message, diag };
     }
   } finally {
     await page.close();
