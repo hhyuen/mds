@@ -71,33 +71,63 @@ async function handleCME(page, site, targetFile) {
   await page.evaluate((y) => window.scrollBy(0, y), site.preClickScrollY || 400);
   await sleep(1500);
 
-  const fedwatchFrame = page.frameLocator('iframe[src*="IntegratedFedWatchTool"]');
+  // CME sometimes serves a consent/bot interstitial to datacenter IPs.
+  // Wait for the FedWatch iframe to actually attach instead of assuming it.
+  const iframe = page.locator('iframe[src*="IntegratedFedWatchTool"], iframe[src*="fedwatch" i]').first();
+  try {
+    await iframe.waitFor({ state: 'attached', timeout: 30000 });
+    await iframe.scrollIntoViewIfNeeded().catch(() => {});
+  } catch (e) {
+    const diag = await page.evaluate(() => ({
+      title: document.title,
+      iframes: Array.from(document.querySelectorAll('iframe')).map(f => f.src).slice(0, 10),
+      bodyStart: (document.body.innerText || '').slice(0, 300)
+    })).catch(() => ({}));
+    throw new Error(`FedWatch iframe not found. title="${diag.title}" iframes=${JSON.stringify(diag.iframes)} body="${(diag.bodyStart || '').replace(/\s+/g, ' ')}"`);
+  }
   await sleep(5000);
 
-  try {
-    const probTab = fedwatchFrame.locator('#ctl00_MainContent_ucViewControl_IntegratedFedWatchTool_lbPTree');
-    await probTab.waitFor({ state: 'visible', timeout: 15000 });
-    await probTab.click();
-    console.log('Clicked Probabilities inside FedWatch frame by id');
-    await sleep(4000);
-  } catch (e) {
-    console.log('Probabilities tab click inside frame failed:', e.message);
+  const fedwatchFrame = page.frameLocator('iframe[src*="IntegratedFedWatchTool"], iframe[src*="fedwatch" i]').first();
+
+  // Probabilities tab: try the legacy ASP.NET id first, then visible text.
+  const tabCandidates = [
+    fedwatchFrame.locator('#ctl00_MainContent_ucViewControl_IntegratedFedWatchTool_lbPTree'),
+    fedwatchFrame.getByText('Probabilities', { exact: true }),
+    fedwatchFrame.locator('a:has-text("Probabilities")')
+  ];
+  let clicked = false;
+  for (const tab of tabCandidates) {
+    try {
+      await tab.first().waitFor({ state: 'visible', timeout: 10000 });
+      await tab.first().click();
+      console.log('Clicked Probabilities inside FedWatch frame');
+      clicked = true;
+      break;
+    } catch (_) {}
   }
+  if (!clicked) console.log('Probabilities tab not clicked (may already be active)');
+  await sleep(4000);
 
-  const tableElement = fedwatchFrame
-    .locator('table.grid-thm.grid-thm-v2')
-    .filter({
+  const tableCandidates = [
+    fedwatchFrame.locator('table.grid-thm.grid-thm-v2').filter({
       has: fedwatchFrame.locator('text=CME FedWatch Tool - Conditional Meeting Probabilities')
-    })
-    .first();
-
-  await tableElement.waitFor({ state: 'visible', timeout: 15000 });
-
-  await tableElement.screenshot({
-    path: targetFile
-  });
-
-  console.log(`Saved probabilities table-only screenshot: ${site.file}`);
+    }),
+    fedwatchFrame.locator('table').filter({
+      has: fedwatchFrame.locator('text=Conditional Meeting Probabilities')
+    }),
+    fedwatchFrame.locator('table.grid-thm')
+  ];
+  let lastError = null;
+  for (const table of tableCandidates) {
+    try {
+      const el = table.first();
+      await el.waitFor({ state: 'visible', timeout: 15000 });
+      await el.screenshot({ path: targetFile });
+      console.log(`Saved probabilities table-only screenshot: ${site.file}`);
+      return;
+    } catch (e) { lastError = e; }
+  }
+  throw new Error(`FedWatch probabilities table not found: ${lastError && lastError.message}`);
 }
 
 async function handleYahooEarnings(page, site, targetFile) {
@@ -233,6 +263,13 @@ async function handleDefault(page, site, targetFile) {
     const element = page.locator(site.selector).first();
     await element.waitFor({ state: 'visible', timeout: 15000 });
 
+    if (site.expectText) {
+      const text = await element.innerText().catch(() => '');
+      if (!text.includes(site.expectText)) {
+        throw new Error(`Expected text "${site.expectText}" not found in ${site.selector} (got: ${text.slice(0, 120).replace(/\s+/g, ' ')})`);
+      }
+    }
+
     // Final popup removal immediately before element capture.
     if (site.url.includes('finviz.com')) {
       await dismissFinvizElitePopup(page);
@@ -304,16 +341,30 @@ async function captureSite(browser, site) {
   const page = await context.newPage();
   const targetFile = path.join(screenshotDir, site.file);
 
+  const startedAt = Date.now();
   try {
     console.log(`Opening: ${site.name}`);
     await runCapture(page, site, targetFile);
+    const stat = fs.existsSync(targetFile) ? fs.statSync(targetFile) : null;
+    if (!stat || stat.size === 0 || stat.mtimeMs < startedAt - 1000) {
+      throw new Error('Screenshot file was not refreshed this run');
+    }
+    return { name: site.name, file: site.file, ok: true };
   } catch (error) {
     console.error(`First try failed: ${site.name} -> ${error.message}`);
 
     try {
       await runCapture(page, site, targetFile);
+      const stat = fs.existsSync(targetFile) ? fs.statSync(targetFile) : null;
+      if (!stat || stat.size === 0 || stat.mtimeMs < startedAt - 1000) {
+        throw new Error('Screenshot file was not refreshed this run');
+      }
+      return { name: site.name, file: site.file, ok: true };
     } catch (retryError) {
-      console.error(`Failed: ${site.name} -> ${retryError.message}`);
+      // Loud failure: GitHub Actions annotation + status file consumed by
+      // create_pdf.py, which marks the stale image in its caption.
+      console.error(`::error title=Capture failed::${site.name} (${site.file}): ${retryError.message}`);
+      return { name: site.name, file: site.file, ok: false, error: retryError.message };
     }
   } finally {
     await page.close();
@@ -329,13 +380,22 @@ async function captureSite(browser, site) {
   });
 
   try {
+    const results = [];
     for (const site of sites) {
-      await captureSite(browser, site);
+      results.push(await captureSite(browser, site));
     }
 
     const stamp = new Date().toISOString();
     fs.writeFileSync(path.join(screenshotDir, 'last-updated.txt'), stamp);
-    console.log(`Finished at ${stamp}`);
+    fs.writeFileSync(
+      path.join(screenshotDir, 'capture-status.json'),
+      JSON.stringify({ finishedAt: stamp, results }, null, 2)
+    );
+    const failed = results.filter(r => !r.ok);
+    if (failed.length) {
+      console.error(`::error title=Capture incomplete::${failed.length}/${results.length} screenshots FAILED and are STALE: ${failed.map(r => r.file).join(', ')}`);
+    }
+    console.log(`Finished at ${stamp} (${results.length - failed.length}/${results.length} ok)`);
   } finally {
     await browser.close();
   }

@@ -14,54 +14,54 @@
     "selector": "section[data-testid=\"calendar-event-table\"]"
   },
   {
-	  "name": "SpotGamma Earnings",
-	  "url": "https://dashboard.spotgamma.com/earnings",
-	  "file": "spotgamma-earnings.png",
-	  "waitAfterLoadMs": 5000
+    "name": "SpotGamma Earnings",
+    "url": "https://dashboard.spotgamma.com/earnings",
+    "file": "spotgamma-earnings.png",
+    "waitAfterLoadMs": 5000
   },
   {
     "name": "Heat Map - Daily",
     "url": "https://finviz.com/map?t=sec_all",
     "file": "heatmap_d.png",
     "waitAfterLoadMs": 5000,
-	"selector": "canvas"
+    "selector": "canvas"
   },
   {
     "name": "Heat Map - Weekly",
     "url": "https://finviz.com/map?t=sec_all&st=w1",
     "file": "heatmap_w.png",
     "waitAfterLoadMs": 5000,
-	"selector": "canvas"
+    "selector": "canvas"
   },
   {
     "name": "CNN Fear and Greed",
     "url": "https://edition.cnn.com/markets/fear-and-greed",
     "file": "fear-greed.png",
     "waitAfterLoadMs": 5000,
-	"selector": "div.market-tabbed-container"
+    "selector": "div.market-tabbed-container"
   },
   {
     "name": "AAII Sentiment Survey",
-    "url": "https://www.a1trading.com/free-data-dashboards/aaii-sentiment-survey/",
+    "url": "https://www.aaii.com/sentimentsurvey",
     "file": "aaii.png",
-    "waitAfterLoadMs": 25000,
-	"scrollY": 200,
-	"selector": "iframe.responsive-iframe"
+    "waitAfterLoadMs": 8000,
+    "selector": "section#historical .ssv2-card",
+    "expectText": "Recent weekly results"
   },
-	{
-	  "name": "Total Put/Call Ratio",
-	  "url": "https://stockcharts.com/sc3/ui/?s=%24CPC&id=p29027564593",
-	  "file": "cpc.png",
-	  "waitAfterLoadMs": 5000,
-	  "selector": "#chart-image"
-	},
-	{
-	  "name": "COT Index",
-	  "url": "https://insider-week.com/en/cot/heatmap/#cot-table",
-	  "file": "cot.png",
-	  "waitAfterLoadMs": 5000,
-	  "selector": "div#cot-table.tab-group"
-	},
+  {
+    "name": "Total Put/Call Ratio",
+    "url": "https://stockcharts.com/sc3/ui/?s=%24CPC&id=p29027564593",
+    "file": "cpc.png",
+    "waitAfterLoadMs": 5000,
+    "selector": "#chart-image"
+  },
+  {
+    "name": "COT Index",
+    "url": "https://insider-week.com/en/cot/heatmap/#cot-table",
+    "file": "cot.png",
+    "waitAfterLoadMs": 5000,
+    "selector": "div#cot-table.tab-group"
+  },
   {
     "name": "CME FedWatch Tool",
     "url": "https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html",
@@ -74,70 +74,69 @@
     "url": "https://fred.stlouisfed.org/series/T10Y3M",
     "file": "t10y3m.png",
     "waitAfterLoadMs": 4000,
-	"selector": "rect.highcharts-background"
+    "selector": "rect.highcharts-background"
   },
   {
     "name": "StockCharts USHL",
     "url": "https://stockcharts.com/sc3/ui/?s=%24USHL&id=p90335634582",
     "file": "ushl.png",
     "waitAfterLoadMs": 7000,
-	"selector": "#chart-image"
+    "selector": "#chart-image"
   },
   {
     "name": "StockCharts VIX",
     "url": "https://stockcharts.com/sc3/ui/?s=%24VIX&id=p41274960794",
     "file": "vix.png",
     "waitAfterLoadMs": 7000,
-	"selector": "#chart-image"
+    "selector": "#chart-image"
   },
   {
     "name": "StockCharts HYIOAS",
     "url": "https://stockcharts.com/sc3/ui/?s=%24%24HYIOAS&id=p33700603858",
     "file": "hyioas.png",
     "waitAfterLoadMs": 7000,
-	"selector": "#chart-image"
+    "selector": "#chart-image"
   },
   {
     "name": "Dynamic Yield Curve",
     "url": "https://stockcharts.com/freecharts/yieldcurve.php",
     "file": "yieldcurve.png",
     "waitAfterLoadMs": 7000,
-	"selector": "canvas"
+    "selector": "canvas"
   },
   {
     "name": "SP500 Percent Above 50/200 MA",
     "url": "https://stockcharts.com/sc3/ui/?s=%24SPX&id=p67949611453",
     "file": "abv50200_SP500.png",
     "waitAfterLoadMs": 7000,
-	"selector": "#chart-image"
+    "selector": "#chart-image"
   },
   {
     "name": "COMPQ Percent Above 50/200 MA",
     "url": "https://stockcharts.com/sc3/ui/?s=%24COMPQ&id=p40105966136",
     "file": "abv50200_COMPQ.png",
     "waitAfterLoadMs": 7000,
-	"selector": "#chart-image"
+    "selector": "#chart-image"
   },
   {
     "name": "INDU Percent Above 50/200 MA",
     "url": "https://stockcharts.com/sc3/ui/?s=%24INDU&id=p10788395394",
     "file": "abv50200_INDU.png",
     "waitAfterLoadMs": 7000,
-	"selector": "#chart-image"
+    "selector": "#chart-image"
   },
   {
     "name": "NYA Percent Above 50/200 MA",
     "url": "https://stockcharts.com/sc3/ui/?s=%24NYA&id=p88333577275",
     "file": "abv50200_NYA.png",
     "waitAfterLoadMs": 7000,
-	"selector": "#chart-image"
+    "selector": "#chart-image"
   },
   {
     "name": "finviz",
     "url": "https://finviz.com/",
     "file": "finviz.png",
     "waitAfterLoadMs": 7000,
-	"selector": "#home_indexes"
+    "selector": "#home_indexes"
   }
-
 ]

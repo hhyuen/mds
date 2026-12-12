@@ -25,6 +25,7 @@ from PIL import Image, ImageDraw, ImageFont
 import img2pdf
 import textwrap
 import shutil
+import json
 
 SCREENSHOTS_DIR = Path("screenshots")
 CAPTIONED_DIR = SCREENSHOTS_DIR / "_captioned"
@@ -129,7 +130,23 @@ def build_pdf():
     ordered_paths = []
     missing = []
 
+    # Loud staleness: capture.js records per-file success in capture-status.json.
+    # Any image that failed to refresh this run gets a warning burned into its
+    # caption instead of silently passing off an old chart as current.
+    failed_files = {}
+    status_path = SCREENSHOTS_DIR / "capture-status.json"
+    if status_path.exists():
+        try:
+            status = json.loads(status_path.read_text())
+            for r in status.get("results", []):
+                if not r.get("ok"):
+                    failed_files[r["file"]] = r.get("error", "capture failed")
+        except Exception as e:
+            print(f"Warning: could not read capture-status.json: {e}")
+
     for filename, caption in ORDERED_IMAGES:
+        if filename in failed_files:
+            caption = f"*** STALE IMAGE - capture FAILED this run, chart below is OLD *** {caption}"
         src = SCREENSHOTS_DIR / filename
         if not src.exists():
             missing.append(filename)
