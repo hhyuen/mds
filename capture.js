@@ -135,10 +135,16 @@ function esc(s) {
 }
 
 // ---------- AAII ----------
-// Data: official AAII page text (sometimes reachable) parsed for the
-// "Recent weekly results" 4 weeks; fallback IdleChats' data JSON fetched
-// in-page from idlechats.com origin (the same fetch their chart uses;
-// direct fetch 403s). Rendered in the official card layout either way.
+// Data chain (run #169: official page Imperva-walled on the runner and
+// IdleChats' data JSON fetch blocked, so both failed):
+//  1. Official AAII page in browser (sometimes reachable).
+//  2. insights.aaii.com/feed — AAII's own Substack RSS, plain XML, no
+//     bot wall; the sentiment block in each post gives that week's
+//     Bullish/Neutral/Bearish, distinct triples = distinct weeks.
+//  3. surveys.bluemagicai.com — static HTML with the latest 4 weeks
+//     embedded as Plotly JSON ("votes":{"recent":...}).
+//  4. IdleChats data JSON in-page (last resort; blocked in run #169).
+// Rendered in the official card layout whichever source wins.
 
 function parseAAIIOfficial(text) {
   const i = text.indexOf('Recent weekly results');
@@ -154,6 +160,74 @@ function parseAAIIOfficial(text) {
     });
   }
   return rows.length === 4 ? rows : null;
+}
+
+// Week-ending Wednesday for a result published Thu-Sat: most recent
+// Wednesday strictly before the publication date (UTC).
+function weekEndingBefore(d) {
+  const r = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  let back = (r.getUTCDay() - 3 + 7) % 7; // Wed = 3
+  if (back === 0) back = 7;
+  r.setUTCDate(r.getUTCDate() - back);
+  return r;
+}
+
+async function fetchAAIIInsightsFeed() {
+  const xml = await fetchText('https://insights.aaii.com/feed', 30000);
+  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => m[1]);
+  const seen = [];
+  // Oldest first so the first sighting of each triple dates that week.
+  for (const it of items.reverse()) {
+    const dm = it.match(/<pubDate>([^<]+)<\/pubDate>/);
+    const body = stripTags(it.replace(/<!\[CDATA\[|\]\]>/g, ' '));
+    const m = body.match(/Bullish:\s*([\d.]+)%[^N]{0,40}Neutral:\s*([\d.]+)%[^B]{0,40}Bearish:\s*([\d.]+)%/);
+    if (!dm || !m) continue;
+    const pub = new Date(dm[1]);
+    if (isNaN(pub)) continue;
+    const row = {
+      date: weekEndingBefore(pub),
+      bullish: +m[1], neutral: +m[2], bearish: +m[3]
+    };
+    const prev = seen[seen.length - 1];
+    if (prev && prev.bullish === row.bullish && prev.neutral === row.neutral &&
+        prev.bearish === row.bearish) continue; // same week, later post
+    seen.push(row);
+  }
+  seen.sort((a, b) => b.date - a.date);
+  // Distinct weeks must be ~7 days apart; drop any mis-dated duplicates.
+  const rows = [];
+  for (const r of seen) {
+    if (rows.length && (rows[rows.length - 1].date - r.date) / 86400000 < 5) continue;
+    rows.push(r);
+    if (rows.length === 4) break;
+  }
+  if (rows.length < 4) throw new Error(`insights feed: only ${rows.length} distinct weeks`);
+  return rows;
+}
+
+async function fetchAAIIBlueMagic() {
+  const html = await fetchText('https://surveys.bluemagicai.com/', 60000);
+  const i = html.indexOf('"votes":{"recent"');
+  if (i < 0) throw new Error('bluemagicai: votes.recent JSON not found');
+  const seg = html.slice(i, i + 20000);
+  const trace = name => {
+    const re = new RegExp(`"name":"${name}"[\\s\\S]{0,600}?"text":\\[([^\\]]*)\\][\\s\\S]{0,600}?"y":\\[([^\\]]*)\\]`);
+    const m = seg.match(re);
+    if (!m) throw new Error(`bluemagicai: ${name} trace not found`);
+    const vals = [...m[1].matchAll(/"([\d.]+)%"/g)].map(x => +x[1]);
+    const dates = [...m[2].matchAll(/"(\d{4})-(\d{2})-(\d{2})"/g)]
+      .map(x => new Date(Date.UTC(+x[1], +x[2] - 1, +x[3])));
+    return { vals, dates };
+  };
+  const bull = trace('Bullish'), neut = trace('Neutral'), bear = trace('Bearish');
+  const rows = [];
+  for (let k = 0; k < Math.min(4, bull.vals.length); k++) {
+    const d = new Date(bull.dates[k]);
+    d.setUTCDate(d.getUTCDate() - 1); // Thursday release -> week ending Wed
+    rows.push({ date: d, bullish: bull.vals[k], neutral: neut.vals[k], bearish: bear.vals[k] });
+  }
+  if (rows.length < 4) throw new Error('bluemagicai: fewer than 4 weeks');
+  return rows;
 }
 
 async function fetchAAIIIdleChats(page) {
@@ -201,19 +275,33 @@ function validateAAII(rows) {
 async function handleAAII(page, site, targetFile) {
   let rows = null;
   let source = 'AAII';
-  try {
-    await page.goto(site.url, { waitUntil: 'domcontentloaded', timeout: 90000 });
-    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-    const text = await page.evaluate(() => document.body ? document.body.innerText : '');
-    rows = parseAAIIOfficial(text.replace(/\s+/g, ' '));
-    if (!rows) throw new Error('official page has no Recent weekly results (bot wall?)');
-    validateAAII(rows);
-  } catch (e) {
-    console.error(`AAII official failed (${e.message}); trying IdleChats data JSON`);
-    rows = await fetchAAIIIdleChats(page);
-    validateAAII(rows);
-    source = 'AAII via IdleChats';
+  const attempts = [
+    ['AAII', async () => {
+      await page.goto(site.url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+      const text = await page.evaluate(() => document.body ? document.body.innerText : '');
+      const r = parseAAIIOfficial(text.replace(/\s+/g, ' '));
+      if (!r) throw new Error('official page has no Recent weekly results (bot wall?)');
+      return r;
+    }],
+    ['AAII via insights.aaii.com feed', () => fetchAAIIInsightsFeed()],
+    ['AAII via surveys.bluemagicai.com', () => fetchAAIIBlueMagic()],
+    ['AAII via IdleChats', () => fetchAAIIIdleChats(page)]
+  ];
+  const errors = [];
+  for (const [name, fn] of attempts) {
+    try {
+      rows = await fn();
+      validateAAII(rows);
+      source = name;
+      break;
+    } catch (e) {
+      errors.push(`${name}: ${e.message}`);
+      console.error(`AAII source failed (${name}: ${e.message})`);
+      rows = null;
+    }
   }
+  if (!rows) throw new Error(`AAII: all sources failed — ${errors.join(' | ')}`);
   const fmt = d => `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`;
   const bars = rows.map(r => `
     <div class="week">
