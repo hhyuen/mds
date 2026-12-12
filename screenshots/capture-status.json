@@ -1,5 +1,5 @@
 {
-  "finishedAt": "2026-12-12T12:00:13.622Z",
+  "finishedAt": "2026-12-12T12:26:00.873Z",
   "results": [
     {
       "name": "Finviz Economic Calendar",
@@ -49,7 +49,11 @@
     {
       "name": "CME FedWatch Tool",
       "file": "cme.png",
-      "ok": true
+      "ok": true,
+      "fedwatch": {
+        "source": "official QuikStrike data, rendered",
+        "asOf": "Data as of 12 Dec 2026 06:10:56 CT"
+      }
     },
     {
       "name": "FRED T10Y3M",
