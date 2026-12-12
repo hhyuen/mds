@@ -1,5 +1,5 @@
 {
-  "finishedAt": "2026-12-12T09:36:34.375Z",
+  "finishedAt": "2026-12-12T10:37:46.190Z",
   "results": [
     {
       "name": "Finviz Economic Calendar",
@@ -9,8 +9,7 @@
     {
       "name": "Yahoo Earnings Calendar",
       "file": "earnings-calendar.png",
-      "ok": false,
-      "error": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('section[data-testid=\"calendar-event-table\"]').first() to be visible\n"
+      "ok": true
     },
     {
       "name": "SpotGamma Earnings",
@@ -35,8 +34,7 @@
     {
       "name": "AAII Sentiment Survey",
       "file": "aaii.png",
-      "ok": false,
-      "error": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('section#historical .ssv2-card').first() to be visible\n"
+      "ok": true
     },
     {
       "name": "Total Put/Call Ratio",
@@ -51,8 +49,7 @@
     {
       "name": "CME FedWatch Tool",
       "file": "cme.png",
-      "ok": false,
-      "error": "FedWatch probabilities table not found: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('iframe[src*=\"IntegratedFedWatchTool\"], iframe[src*=\"fedwatch\" i]').first().contentFrame().locator('table.grid-thm').first() to be visible\n"
+      "ok": true
     },
     {
       "name": "FRED T10Y3M",
