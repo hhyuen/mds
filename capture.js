@@ -84,189 +84,503 @@ async function dismissFinvizElitePopup(page) {
   }
 }
 
-async function handleAAII(page, site, targetFile) {
-  // Official AAII is behind Imperva/Incapsula: datacenter IPs intermittently
-  // get a JS challenge page with no survey markup (run #167 timeout).
-  // Try official first (broad selectors + text validation), then fall back
-  // to IdleChats' AAII chart, which renders headless (canvas#sentimentChart).
-  const attempts = [
-    {
-      url: site.url,
-      selectors: ['section#historical .ssv2-card', '.ssv2-card', 'section#historical'],
-      expect: 'Recent weekly results'
-    },
-    {
-      url: 'https://idlechats.com/en/aaii-sentiment',
-      selectors: ['.chart-container:has(canvas#sentimentChart)', '.chart-container'],
-      expect: null
-    }
-  ];
-  let lastError = null;
-  for (const attempt of attempts) {
-    try {
-      if (page.url() !== attempt.url) {
-        await page.goto(attempt.url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+// ---------- shared helpers for self-rendered captures ----------
+// AAII and CME both bot-wall datacenter IPs, and the previous third-party
+// fallback screenshots were wrong (blank IdleChats canvas; MacroFinance
+// matrix with incorrect probabilities/calendar). So for these two we fetch
+// the underlying data from reachable sources, validate it, and render the
+// exact card/table layout Yuen wants ourselves via setContent.
+
+async function fetchText(url, timeoutMs = 30000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      signal: ctrl.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/json,*/*'
       }
-      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-      await dismissCommonPopups(page);
-      await page.evaluate(() => window.scrollBy(0, 600)).catch(() => {});
-      await sleep(2000);
-      for (const selector of attempt.selectors) {
-        const el = page.locator(selector).first();
-        try {
-          await el.waitFor({ state: 'visible', timeout: 12000 });
-        } catch (e) { lastError = e; continue; }
-        if (attempt.expect) {
-          const text = await el.innerText().catch(() => '');
-          if (!text.includes(attempt.expect)) {
-            lastError = new Error(`AAII card missing "${attempt.expect}" (bot wall?): ${text.slice(0, 120)}`);
-            continue;
-          }
-        }
-        await el.scrollIntoViewIfNeeded().catch(() => {});
-        await sleep(1000);
-        await el.screenshot({ path: targetFile });
-        console.log(`Saved AAII screenshot from ${attempt.url} via ${selector}`);
-        return;
-      }
-    } catch (e) { lastError = e; }
-    const diag = await collectDiagnostics(page, site);
-    console.error(`AAII attempt failed for ${attempt.url}: title="${diag.title}" body="${(diag.bodyStart || '').slice(0, 200)}"`);
-  }
-  throw new Error(`AAII capture failed on official + fallback: ${lastError && lastError.message}`);
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+    return await res.text();
+  } finally { clearTimeout(timer); }
 }
 
-async function handleCMEOfficial(page, site, targetFile) {
-  await page.evaluate((y) => window.scrollBy(0, y), site.preClickScrollY || 400);
-  await sleep(1500);
+function stripTags(html) {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&ndash;/g, '–')
+    .replace(/\s+/g, ' ');
+}
 
-  // CME sometimes serves a consent/bot interstitial to datacenter IPs.
-  // Wait for the FedWatch iframe to actually attach instead of assuming it.
-  const iframe = page.locator('iframe[src*="IntegratedFedWatchTool"], iframe[src*="fedwatch" i]').first();
+async function renderCard(page, html, targetFile, width) {
+  await page.setViewportSize({ width: width + 40, height: 1200 });
+  await page.setContent(html, { waitUntil: 'load' });
+  await sleep(300);
+  const card = page.locator('#card').first();
+  await card.waitFor({ state: 'visible', timeout: 10000 });
+  const box = await card.boundingBox();
+  if (!box || box.width < 400 || box.height < 150) {
+    throw new Error(`Rendered card too small: ${JSON.stringify(box)}`);
+  }
+  await card.screenshot({ path: targetFile });
+  return box;
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// ---------- AAII ----------
+// Data: official AAII page text (sometimes reachable) parsed for the
+// "Recent weekly results" 4 weeks; fallback IdleChats' data JSON fetched
+// in-page from idlechats.com origin (the same fetch their chart uses;
+// direct fetch 403s). Rendered in the official card layout either way.
+
+function parseAAIIOfficial(text) {
+  const i = text.indexOf('Recent weekly results');
+  if (i < 0) return null;
+  const seg = text.slice(i, i + 600);
+  const rows = [];
+  const re = /(\d{1,2})\/(\d{1,2})\/(\d{4})\s+([\d.]+)%\s+([\d.]+)%\s+([\d.]+)%/g;
+  let m;
+  while ((m = re.exec(seg)) && rows.length < 4) {
+    rows.push({
+      date: new Date(Date.UTC(+m[3], +m[1] - 1, +m[2])),
+      bullish: +m[4], neutral: +m[5], bearish: +m[6]
+    });
+  }
+  return rows.length === 4 ? rows : null;
+}
+
+async function fetchAAIIIdleChats(page) {
+  await page.goto('https://idlechats.com/en/aaii-sentiment', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  const raw = await page.evaluate(async () => {
+    const r = await fetch('https://data.idlechats.com/aaii.json');
+    if (!r.ok) throw new Error('aaii.json HTTP ' + r.status);
+    return await r.json();
+  });
+  // Rows are arrays: [date, bullish, neutral, bearish, ...]; date is the
+  // Thursday release date, week-ending is the Wednesday before.
+  const rows = [];
+  for (const r of raw) {
+    if (!Array.isArray(r) || r.length < 4) continue;
+    const ds = String(r[0]).trim();
+    let d = null;
+    let m = ds.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (m) d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    else if ((m = ds.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})/))) {
+      let y = +m[3]; if (y < 100) y += y > 80 ? 1900 : 2000;
+      d = new Date(Date.UTC(y, +m[1] - 1, +m[2]));
+    }
+    const b = parseFloat(String(r[1]).replace('%', ''));
+    const n = parseFloat(String(r[2]).replace('%', ''));
+    const be = parseFloat(String(r[3]).replace('%', ''));
+    if (!d || isNaN(b) || isNaN(n) || isNaN(be)) continue;
+    d.setUTCDate(d.getUTCDate() - 1); // release Thu -> week ending Wed
+    rows.push({ date: d, bullish: b, neutral: n, bearish: be });
+  }
+  rows.sort((a, b) => b.date - a.date);
+  return rows.slice(0, 4);
+}
+
+function validateAAII(rows) {
+  if (!rows || rows.length < 4) throw new Error('AAII: fewer than 4 weekly rows');
+  for (const r of rows) {
+    const sum = r.bullish + r.neutral + r.bearish;
+    if (sum < 98.5 || sum > 101.5) throw new Error(`AAII row sums to ${sum.toFixed(1)}%`);
+  }
+  const ageDays = (Date.now() - rows[0].date.getTime()) / 86400000;
+  if (ageDays > 10) throw new Error(`AAII latest week is ${ageDays.toFixed(0)} days old (stale)`);
+  if (ageDays < -2) throw new Error('AAII latest week is in the future');
+}
+
+async function handleAAII(page, site, targetFile) {
+  let rows = null;
+  let source = 'AAII';
   try {
-    await iframe.waitFor({ state: 'attached', timeout: 12000 });
-    await iframe.scrollIntoViewIfNeeded().catch(() => {});
+    await page.goto(site.url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    const text = await page.evaluate(() => document.body ? document.body.innerText : '');
+    rows = parseAAIIOfficial(text.replace(/\s+/g, ' '));
+    if (!rows) throw new Error('official page has no Recent weekly results (bot wall?)');
+    validateAAII(rows);
   } catch (e) {
-    const diag = await page.evaluate(() => ({
-      title: document.title,
-      iframes: Array.from(document.querySelectorAll('iframe')).map(f => f.src).slice(0, 10),
-      bodyStart: (document.body.innerText || '').slice(0, 300)
-    })).catch(() => ({}));
-    throw new Error(`FedWatch iframe not found. title="${diag.title}" iframes=${JSON.stringify(diag.iframes)} body="${(diag.bodyStart || '').replace(/\s+/g, ' ')}"`);
+    console.error(`AAII official failed (${e.message}); trying IdleChats data JSON`);
+    rows = await fetchAAIIIdleChats(page);
+    validateAAII(rows);
+    source = 'AAII via IdleChats';
   }
-  await sleep(5000);
+  const fmt = d => `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`;
+  const bars = rows.map(r => `
+    <div class="week">
+      <div class="wdate">${fmt(r.date)}</div>
+      <div class="bar">
+        <div class="seg bull" style="width:${r.bullish}%">${r.bullish.toFixed(1)}%</div>
+        <div class="seg neut" style="width:${r.neutral}%">${r.neutral.toFixed(1)}%</div>
+        <div class="seg bear" style="width:${r.bearish}%">${r.bearish.toFixed(1)}%</div>
+      </div>
+    </div>`).join('');
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+    body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#111}
+    #card{width:900px;padding:36px 44px;border:1px solid #ddd;border-radius:18px;background:#fff;box-sizing:border-box}
+    .kicker{letter-spacing:2px;color:#5b6b7a;font-size:19px;font-weight:700;margin-bottom:34px}
+    .we{font-size:24px;font-weight:700;margin-bottom:14px}
+    .legend{display:flex;align-items:center;gap:12px;font-size:21px;margin-bottom:36px}
+    .sw{width:26px;height:26px;display:inline-block}
+    .bull{background:#2e7d32}.neut{background:#9e9e9e}.bear{background:#d32f2f}
+    .week{margin-bottom:34px}.wdate{font-size:22px;margin-bottom:8px}
+    .bar{display:flex;height:40px;width:640px}
+    .seg{color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;padding-left:10px;box-sizing:border-box;overflow:hidden;white-space:nowrap}
+    .src{color:#888;font-size:15px;margin-top:6px}
+  </style></head><body><div id="card">
+    <div class="kicker">RECENT WEEKLY RESULTS</div>
+    <div class="we">Week Ending</div>
+    <div class="legend"><span>Sentiment Votes</span><span class="sw bull"></span><span>Bullish</span>
+    <span class="sw neut"></span><span>Neutral</span><span class="sw bear"></span><span>Bearish</span></div>
+    ${bars}
+    <div class="src">Source: ${esc(source)} Investor Sentiment Survey</div>
+  </div></body></html>`;
+  const box = await renderCard(page, html, targetFile, 900);
+  console.log(`Saved AAII card (self-rendered, ${source}, latest ${fmt(rows[0].date)} ${rows[0].bullish}/${rows[0].neutral}/${rows[0].bearish}, ${Math.round(box.width)}x${Math.round(box.height)})`);
+}
 
-  const fedwatchFrame = page.frameLocator('iframe[src*="IntegratedFedWatchTool"], iframe[src*="fedwatch" i]').first();
+// ---------- CME FedWatch ----------
+// CME IP-blocks datacenter runners, and MacroFinance's matrix is wrong
+// (Jan-27 hike 99% vs CME 80.4%; wrong FOMC calendar). Instead compute
+// CME's own methodology from 30-Day Fed Funds futures prices (Yahoo
+// Finance ZQ contracts): non-meeting months anchor EFFR start/end rates,
+// meeting-month averages are split by calendar days, expected change is
+// split across adjacent 25bp steps and convolved meeting to meeting.
+// Validated 2026-12-12: reproduces CME's Jan-Apr 2027 rows exactly
+// (19.6/80.4, 7.1/41.7/51.2, 4.7/29.8/47.9/17.6).
+// Meeting dates + fallback distribution: rateprobability.com (OIS),
+// whose Jan-27 80.4% and implied rates match CME.
 
-  // Probabilities tab: try the legacy ASP.NET id first, then visible text.
-  const tabCandidates = [
-    fedwatchFrame.locator('#ctl00_MainContent_ucViewControl_IntegratedFedWatchTool_lbPTree'),
-    fedwatchFrame.getByText('Probabilities', { exact: true }),
-    fedwatchFrame.locator('a:has-text("Probabilities")')
-  ];
-  let clicked = false;
-  for (const tab of tabCandidates) {
+const FOMC_FALLBACK = ['2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09',
+  '2027-07-28', '2027-09-15', '2027-11-17', '2028-01-26'];
+const MONTH_CODES = 'FGHJKMNQUVXZ';
+const MONTH_NAMES = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+
+async function fetchRateProbability() {
+  const text = stripTags(await fetchText('https://rateprobability.com/fed'));
+  const band = text.match(/Target Band:\s*([\d.]+)[–-]([\d.]+)%/);
+  const effr = text.match(/Last EFFR:\s*([\d.]+)%/);
+  const rows = [];
+  const re = /(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2}),\s+(\d{4})\s+([\d.]+)%\s+\(?([\d.]+)%\)?\s+([\d.]+)/g;
+  let m;
+  while ((m = re.exec(text))) {
+    rows.push({
+      date: new Date(Date.UTC(+m[3], MONTH_NAMES[m[1]], +m[2])),
+      implied: +m[4], cumSteps: +m[6]
+    });
+  }
+  if (!rows.length) throw new Error('rateprobability: no meeting rows parsed');
+  return {
+    rows,
+    bandLow: band ? +band[1] : null,
+    effr: effr ? +effr[1] : null
+  };
+}
+
+async function fetchEFFR() {
+  const j = JSON.parse(await fetchText('https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json'));
+  const r = j.refRates && j.refRates[0];
+  if (!r) throw new Error('NY Fed EFFR: empty response');
+  return { effr: +r.percentRate, bandLow: +r.targetRateFrom, bandHigh: +r.targetRateTo };
+}
+
+async function fetchZQPrice(year, month) { // month 0-11
+  const sym = `ZQ${MONTH_CODES[month]}${String(year).slice(2)}.CBT`;
+  const label = `ZQ${MONTH_CODES[month]}${String(year).slice(3)}`;
+  let lastErr = null;
+  for (const host of ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']) {
     try {
-      await tab.first().waitFor({ state: 'visible', timeout: 10000 });
-      await tab.first().click();
-      console.log('Clicked Probabilities inside FedWatch frame');
-      clicked = true;
-      break;
-    } catch (_) {}
+      const j = JSON.parse(await fetchText(`https://${host}/v8/finance/chart/${sym}?range=10d&interval=1d`));
+      const res = j.chart && j.chart.result && j.chart.result[0];
+      if (!res) throw new Error('no chart result');
+      let price = res.meta && res.meta.regularMarketPrice;
+      let ts = res.meta && res.meta.regularMarketTime;
+      const closes = res.indicators && res.indicators.quote && res.indicators.quote[0] && res.indicators.quote[0].close;
+      if ((price == null || isNaN(price)) && closes) {
+        for (let i = closes.length - 1; i >= 0; i--) {
+          if (closes[i] != null) { price = closes[i]; ts = res.timestamp[i]; break; }
+        }
+      }
+      if (price == null || isNaN(price) || price < 80 || price > 100) throw new Error(`bad price ${price}`);
+      const ageDays = ts ? (Date.now() / 1000 - ts) / 86400 : 0;
+      if (ageDays > 7) throw new Error(`${sym} price ${ageDays.toFixed(0)} days old (stale)`);
+      return { year, month, sym, label, price };
+    } catch (e) { lastErr = e; }
   }
-  if (!clicked) console.log('Probabilities tab not clicked (may already be active)');
-  await sleep(4000);
+  throw new Error(`ZQ ${sym}: ${lastErr && lastErr.message}`);
+}
 
-  const tableCandidates = [
-    fedwatchFrame.locator('table.grid-thm.grid-thm-v2').filter({
-      has: fedwatchFrame.locator('text=CME FedWatch Tool - Conditional Meeting Probabilities')
-    }),
-    fedwatchFrame.locator('table').filter({
-      has: fedwatchFrame.locator('text=Conditional Meeting Probabilities')
-    }),
-    fedwatchFrame.locator('table.grid-thm')
-  ];
-  let lastError = null;
-  for (const table of tableCandidates) {
-    try {
-      const el = table.first();
-      await el.waitFor({ state: 'visible', timeout: 15000 });
-      await el.screenshot({ path: targetFile });
-      console.log(`Saved probabilities table-only screenshot: ${site.file}`);
-      return;
-    } catch (e) { lastError = e; }
+function monthKey(y, m) { return y * 12 + m; }
+function keyToYM(k) { return { year: Math.floor(k / 12), month: k % 12 }; }
+function daysInMonth(y, m) { return new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); }
+
+function computeFedWatch(meetings, prices, effr, nowET) {
+  // prices: Map monthKey -> price. meetings: [{date}] sorted.
+  const avg = new Map();
+  for (const [k, p] of prices) avg.set(k, 100 - p);
+  const meetingDay = new Map();
+  for (const mt of meetings) {
+    meetingDay.set(monthKey(mt.date.getUTCFullYear(), mt.date.getUTCMonth()), mt.date.getUTCDate());
   }
-  throw new Error(`FedWatch probabilities table not found: ${lastError && lastError.message}`);
+  // End rate for a meeting month, solved backwards from the next
+  // non-meeting anchor month (CME method).
+  function endAndChainStart(mk) {
+    const chain = [];
+    let k = mk;
+    while (meetingDay.has(k)) { chain.push(k); k++; }
+    if (!avg.has(k)) throw new Error('FedWatch: no anchor month after meeting');
+    let end = avg.get(k);
+    const ends = new Map();
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const ck = chain[i];
+      ends.set(ck, end);
+      const { year, month } = keyToYM(ck);
+      const n = daysInMonth(year, month);
+      const d = meetingDay.get(ck);
+      end = (avg.get(ck) * n - end * (n - d)) / d; // start of ck
+    }
+    return { end: ends.get(mk), chainStart: end };
+  }
+  let dist = new Map([[0, 1]]);
+  let prevEnd = null;
+  const out = [];
+  for (const mt of meetings) {
+    const mk = monthKey(mt.date.getUTCFullYear(), mt.date.getUTCMonth());
+    if (!avg.has(mk)) throw new Error(`FedWatch: no futures price for meeting month ${mk}`);
+    const { end, chainStart } = endAndChainStart(mk);
+    let start;
+    const curKey = monthKey(nowET.year, nowET.month);
+    if (meetingDay.has(mk - 1) && prevEnd != null) start = prevEnd;
+    else if (mk === curKey && effr != null) start = effr;
+    // Previous month anchors only if it is a full future month with no
+    // meeting. The current month never anchors: its average blends the
+    // pre/post-decision rates (e.g. Dec-2026 avg 4.0675 vs EFFR 4.14).
+    else if (mk - 1 > curKey && avg.has(mk - 1) && !meetingDay.has(mk - 1)) start = avg.get(mk - 1);
+    else start = chainStart;
+    const steps = (end - start) / 0.25;
+    if (!isFinite(steps) || Math.abs(steps) > 3) throw new Error(`FedWatch: implausible steps ${steps}`);
+    const lo = Math.floor(steps);
+    const frac = steps - lo;
+    const nd = new Map();
+    for (const [a, pa] of dist) {
+      for (const [b, pb] of [[lo, 1 - frac], [lo + 1, frac]]) {
+        nd.set(a + b, (nd.get(a + b) || 0) + pa * pb);
+      }
+    }
+    dist = nd;
+    prevEnd = end;
+    out.push({ date: mt.date, dist: new Map(dist), start, end });
+  }
+  return out;
+}
+
+function distFromCumulative(meetings) {
+  // Fallback: convolve per-meeting increments from cumulative priced steps.
+  let dist = new Map([[0, 1]]);
+  let prev = 0;
+  const out = [];
+  for (const mt of meetings) {
+    const steps = mt.cumSteps - prev;
+    prev = mt.cumSteps;
+    const lo = Math.floor(steps);
+    const frac = steps - lo;
+    const nd = new Map();
+    for (const [a, pa] of dist) {
+      for (const [b, pb] of [[lo, 1 - frac], [lo + 1, frac]]) {
+        nd.set(a + b, (nd.get(a + b) || 0) + pa * pb);
+      }
+    }
+    dist = nd;
+    out.push({ date: mt.date, dist: new Map(dist) });
+  }
+  return out;
 }
 
 async function handleCME(page, site, targetFile) {
-  // CME serves datacenter IPs an explicit IP-block message (verified
-  // 2026-12-12: HTTP 403 "This IP address is blocked due to suspected web
-  // scraping"), so the FedWatch iframe never loads on GitHub runners.
-  // Try official briefly, then capture MacroFinance's FOMC probability
-  // matrix (same futures-implied conditional probabilities, table.mx).
+  const nowET = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
+  const et = { year: nowET.getFullYear(), month: nowET.getMonth() };
+
+  let rp = null;
+  try { rp = await fetchRateProbability(); } catch (e) { console.error(`rateprobability failed: ${e.message}`); }
+  let meetings = rp ? rp.rows.filter(r => r.date.getTime() > Date.now() - 86400000) : [];
+  if (meetings.length < 7) {
+    meetings = FOMC_FALLBACK.map(s => ({ date: new Date(s + 'T00:00:00Z') }))
+      .filter(r => r.date.getTime() > Date.now() - 86400000);
+  }
+  meetings = meetings.slice(0, 7);
+  if (meetings.length < 4) throw new Error('FedWatch: too few future FOMC meetings known');
+
+  let bandLow = rp && rp.bandLow;
+  let effr = rp && rp.effr;
   try {
-    await handleCMEOfficial(page, site, targetFile);
-    return;
+    const f = await fetchEFFR();
+    bandLow = f.bandLow; effr = f.effr;
+  } catch (e) { console.error(`NY Fed EFFR failed: ${e.message}`); }
+  if (bandLow == null) throw new Error('FedWatch: current target band unknown');
+
+  let rows = null;
+  let strip = [];
+  let sourceNote = '';
+  try {
+    const firstKey = monthKey(et.year, et.month);
+    const lastMeeting = meetings[meetings.length - 1].date;
+    let lastKey = monthKey(lastMeeting.getUTCFullYear(), lastMeeting.getUTCMonth()) + 1;
+    const meetingKeys = new Set(meetings.map(m => monthKey(m.date.getUTCFullYear(), m.date.getUTCMonth())));
+    while (meetingKeys.has(lastKey)) lastKey++;
+    const prices = new Map();
+    const fetched = [];
+    for (let k = firstKey; k <= lastKey; k++) {
+      const { year, month } = keyToYM(k);
+      const q = await fetchZQPrice(year, month);
+      prices.set(k, q.price);
+      fetched.push(q);
+    }
+    rows = computeFedWatch(meetings, prices, effr, et);
+    strip = fetched.slice(0, 6);
+    sourceNote = 'Computed from CME 30-Day Fed Funds futures (Yahoo Finance) using CME FedWatch methodology';
+    console.log(`FedWatch from ZQ futures: ${fetched.map(q => `${q.label}=${q.price}`).join(' ')}`);
   } catch (e) {
-    const diag = await collectDiagnostics(page, site);
-    console.error(`CME official failed (${e.message.slice(0, 160)}); title="${diag.title}" body="${(diag.bodyStart || '').slice(0, 200)}". Falling back to MacroFinance.`);
+    console.error(`FedWatch ZQ computation failed (${e.message}); falling back to rateprobability OIS distribution`);
+    if (!rp || rp.rows.length < 7) throw e;
+    rows = distFromCumulative(meetings.map((m, i) => ({ date: m.date, cumSteps: rp.rows[i].cumSteps })));
+    sourceNote = 'Computed from OIS pricing via rateprobability.com (CME FedWatch layout)';
   }
-  await page.goto('https://macrofinance.ai/fed-watch/', { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-  await dismissCommonPopups(page);
-  const table = page.locator('table.mx').first();
-  await table.waitFor({ state: 'visible', timeout: 20000 });
-  const text = await table.innerText().catch(() => '');
-  if (!/Target range/i.test(text)) {
-    throw new Error(`MacroFinance matrix missing Target range header: ${text.slice(0, 120)}`);
+
+  // Validate distributions
+  for (const r of rows) {
+    let sum = 0;
+    for (const p of r.dist.values()) sum += p;
+    if (Math.abs(sum - 1) > 0.02) throw new Error(`FedWatch row sums to ${(sum * 100).toFixed(1)}%`);
   }
-  await table.scrollIntoViewIfNeeded().catch(() => {});
-  await sleep(1000);
-  await table.screenshot({ path: targetFile });
-  console.log('Saved FedWatch probabilities matrix from MacroFinance fallback');
+  // Columns: step offsets with any meaningful probability, at least -1..+2
+  let minStep = -1, maxStep = 2;
+  for (const r of rows) {
+    for (const [s, p] of r.dist) {
+      if (p >= 0.001) { minStep = Math.min(minStep, s); maxStep = Math.max(maxStep, s); }
+    }
+  }
+  const cols = [];
+  for (let s = minStep; s <= maxStep; s++) cols.push(s);
+  const rangeLabel = s => {
+    const lo = Math.round((bandLow + s * 0.25) * 100);
+    return `${lo}-${lo + 25}`;
+  };
+  const stripHtml = strip.length ? `
+    <div class="strip-title">FedWatch Tool</div>
+    <table class="strip"><tr><th colspan="${strip.length}">FED FUND FUTURES</th></tr>
+    <tr>${strip.map(q => `<td class="sym">${q.label}</td>`).join('')}</tr>
+    <tr>${strip.map(q => `<td>${q.price.toFixed(4)}</td>`).join('')}</tr></table>` : `
+    <div class="strip-title">FedWatch Tool</div>`;
+  const bodyRows = rows.map(r => {
+    let maxP = -1, maxS = null;
+    for (const s of cols) { const p = r.dist.get(s) || 0; if (p > maxP) { maxP = p; maxS = s; } }
+    const d = r.date;
+    const cells = cols.map(s => {
+      const p = (r.dist.get(s) || 0) * 100;
+      return `<td class="${s === maxS ? 'max' : ''}">${p.toFixed(1)}%</td>`;
+    }).join('');
+    return `<tr><td class="mdate">${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}</td>${cells}</tr>`;
+  }).join('');
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+    body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#111}
+    #card{width:1100px;padding:30px 36px;background:#fff;box-sizing:border-box}
+    .strip-title{font-size:30px;margin-bottom:18px}
+    table{border-collapse:collapse;margin:0 auto}
+    .strip{margin-bottom:30px}
+    .strip th,.strip td{border:1px solid #bbb;padding:10px 22px;font-size:21px;text-align:center}
+    .strip th{letter-spacing:1px}
+    .strip .sym{font-weight:700}
+    .prob th,.prob td{border:1px solid #bbb;padding:12px 16px;font-size:21px;text-align:center;min-width:92px}
+    .prob td{background:#fffbe6}
+    .prob td.max{background:#cfe8f5}
+    .prob td.mdate{background:#fff;font-weight:700;text-align:right;min-width:150px}
+    .prob th.title{font-size:22px;letter-spacing:.5px;background:#fff}
+    .src{color:#888;font-size:15px;margin-top:16px;text-align:center}
+  </style></head><body><div id="card">
+    ${stripHtml}
+    <table class="prob">
+      <tr><th></th><th class="title" colspan="${cols.length}">CME FEDWATCH TOOL - CONDITIONAL MEETING PROBABILITIES</th></tr>
+      <tr><th>MEETING<br>DATE</th>${cols.map(s => `<th>${rangeLabel(s)}</th>`).join('')}</tr>
+      ${bodyRows}
+    </table>
+    <div class="src">${esc(sourceNote)} · Current target ${bandLow.toFixed(2)}–${(bandLow + 0.25).toFixed(2)}%</div>
+  </div></body></html>`;
+  const box = await renderCard(page, html, targetFile, 1100);
+  const first = rows[0];
+  console.log(`Saved FedWatch table (self-rendered, ${Math.round(box.width)}x${Math.round(box.height)}): first meeting ${first.date.toISOString().slice(0, 10)} ` +
+    [...first.dist.entries()].map(([s, p]) => `${rangeLabel(s)}=${(p * 100).toFixed(1)}%`).join(' '));
 }
+
+// ---------- Yahoo Earnings Calendar ----------
+// The old handler screenshotted [data-testid=event-calendar-container],
+// which is a small sidebar dock widget, and on weekends there are no
+// earnings anyway (Sat 2026-12-12 produced a 137x80 blank). Now navigate
+// to the next US trading day via ?day=YYYY-MM-DD, advance past days with
+// no earnings (weekends/holidays), and capture the main calendar table
+// with non-empty validation.
 
 async function handleYahooEarnings(page, site, targetFile) {
   await page.setViewportSize({ width: 2000, height: 1600 });
-  await sleep(1000);
+  const nowET = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
+  let target = new Date(nowET.getFullYear(), nowET.getMonth(), nowET.getDate());
+  // After 16:00 ET today's earnings are mostly out; show the next day.
+  if (nowET.getHours() >= 16) target.setDate(target.getDate() + 1);
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await sleep(1000);
-
-  // Yahoo renamed the container: calendar-event-table is gone from the
-  // served HTML (2026-12-12); event-calendar-container is the new testid.
-  let section = null;
-  for (const selector of [
-    '[data-testid="event-calendar-container"]',
-    'section[data-testid="calendar-event-table"]',
-    '[data-testid="calendar-event-pill"]'
-  ]) {
-    const candidate = page.locator(selector).first();
+  let lastError = null;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    while (target.getDay() === 0 || target.getDay() === 6) target.setDate(target.getDate() + 1);
+    const day = iso(target);
     try {
-      await candidate.waitFor({ state: 'visible', timeout: 12000 });
-      section = candidate;
-      console.log(`Yahoo earnings container: ${selector}`);
-      break;
-    } catch (_) {}
+      await page.goto(`https://finance.yahoo.com/calendar/earnings?day=${day}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+      await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+      await dismissCommonPopups(page);
+      // Wait for the earnings table (EPS estimate column) to render.
+      await page.waitForFunction(
+        () => /EPS Estimate/i.test(document.body.innerText || ''),
+        { timeout: 25000 }
+      );
+      const info = await page.evaluate(() => {
+        const tables = Array.from(document.querySelectorAll('table'));
+        let best = null;
+        for (const t of tables) {
+          const text = t.innerText || '';
+          if (/EPS/i.test(text) && t.rows.length > 1) {
+            if (!best || t.rows.length > best.rows) best = { el: t, rows: t.rows.length, text: text.slice(0, 200) };
+          }
+        }
+        if (best) {
+          best.el.setAttribute('data-capture-target', '1');
+          const r = best.el.getBoundingClientRect();
+          return { rows: best.rows, width: r.width, height: r.height, sample: best.text.replace(/\s+/g, ' ') };
+        }
+        return null;
+      });
+      if (!info || info.rows < 2 || info.width < 500) {
+        throw new Error(`no earnings table for ${day} (info=${JSON.stringify(info)})`);
+      }
+      const table = page.locator('table[data-capture-target="1"]').first();
+      await table.scrollIntoViewIfNeeded().catch(() => {});
+      await sleep(800);
+      await table.screenshot({ path: targetFile });
+      console.log(`Saved Yahoo earnings table for ${day}: ${info.rows} rows, ${Math.round(info.width)}x${Math.round(info.height)}, sample="${info.sample.slice(0, 100)}"`);
+      return;
+    } catch (e) {
+      lastError = e;
+      console.error(`Yahoo earnings ${day} failed: ${e.message.slice(0, 160)}; advancing a day`);
+      target.setDate(target.getDate() + 1);
+    }
   }
-  if (!section) throw new Error('Yahoo earnings calendar container not found (all selectors timed out)');
-
-  await section.evaluate(el => {
-    el.scrollTop = 0;
-    el.scrollLeft = 0;
-    el.querySelectorAll('*').forEach(node => {
-      try {
-        node.scrollTop = 0;
-        node.scrollLeft = 0;
-      } catch (_) {}
-    });
-  });
-
-  await sleep(1000);
-
-  await section.screenshot({ path: targetFile });
-  console.log(`Saved Yahoo earnings section screenshot: ${site.file}`);
+  throw new Error(`Yahoo earnings calendar: no day with earnings found in 8 tries: ${lastError && lastError.message}`);
 }
 
 async function handleFearGreed(page, site, targetFile) {
