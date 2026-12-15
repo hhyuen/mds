@@ -1,0 +1,44 @@
+name: Commit RRG image
+on:
+  workflow_dispatch:
+    inputs:
+      image_url:
+        description: "Temporary URL of the RRG screenshot (PNG/JPEG)"
+        required: true
+        type: string
+      date:
+        description: "Report date, YYYY-MM-DD"
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  commit-rrg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, compress and commit RRG image
+        env:
+          IMAGE_URL: ${{ inputs.image_url }}
+          REPORT_DATE: ${{ inputs.date }}
+        run: |
+          set -euo pipefail
+          case "$REPORT_DATE" in
+            [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+            *) echo "Invalid date: $REPORT_DATE" >&2; exit 1 ;;
+          esac
+          mkdir -p screenshots/rrg
+          curl -fsSL "$IMAGE_URL" -o /tmp/rrg-source
+          ffmpeg -y -loglevel error -i /tmp/rrg-source \
+            -vf "scale='min(900,iw)':-2" -q:v 5 \
+            "screenshots/rrg/rrg-${REPORT_DATE}.jpg"
+          ls -lh "screenshots/rrg/rrg-${REPORT_DATE}.jpg"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "screenshots/rrg/rrg-${REPORT_DATE}.jpg"
+          if git diff --cached --quiet; then
+            echo "RRG image unchanged; nothing to commit."
+            exit 0
+          fi
+          git commit -m "Add RRG chart ${REPORT_DATE}"
+          git push
