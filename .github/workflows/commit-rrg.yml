@@ -2,8 +2,8 @@ name: Commit RRG image
 on:
   workflow_dispatch:
     inputs:
-      image_url:
-        description: "Temporary URL of the RRG screenshot (JPEG, pre-compressed)"
+      image_b64:
+        description: "Base64 of the RRG screenshot (JPEG, pre-compressed; total inputs must stay under 65,535 chars)"
         required: true
         type: string
       date:
@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download and commit RRG image
+      - name: Decode and commit RRG image
         env:
-          IMAGE_URL: ${{ inputs.image_url }}
+          IMAGE_B64: ${{ inputs.image_b64 }}
           REPORT_DATE: ${{ inputs.date }}
         run: |
           set -euo pipefail
@@ -28,11 +28,11 @@ jobs:
             *) echo "Invalid date: $REPORT_DATE" >&2; exit 1 ;;
           esac
           mkdir -p screenshots/rrg
-          curl -fsSL "$IMAGE_URL" -o /tmp/rrg-source.jpg
+          printf '%s' "$IMAGE_B64" | base64 -d > /tmp/rrg-source.jpg
           # Validate JPEG magic bytes (FF D8 FF); fail loudly otherwise.
           magic=$(head -c 3 /tmp/rrg-source.jpg | od -An -tx1 | tr -d ' \n')
           if [ "$magic" != "ffd8ff" ]; then
-            echo "Downloaded file is not a JPEG (magic: $magic)" >&2
+            echo "Decoded file is not a JPEG (magic: $magic)" >&2
             exit 1
           fi
           cp /tmp/rrg-source.jpg "screenshots/rrg/rrg-${REPORT_DATE}.jpg"
