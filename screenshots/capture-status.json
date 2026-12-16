@@ -1,5 +1,5 @@
 {
-  "finishedAt": "2026-12-15T22:19:03.809Z",
+  "finishedAt": "2026-12-16T22:26:25.355Z",
   "results": [
     {
       "name": "Finviz Economic Calendar",
@@ -51,7 +51,8 @@
       "file": "cme.png",
       "ok": true,
       "fedwatch": {
-        "source": "official QuikStrike screenshot"
+        "source": "official QuikStrike data, rendered",
+        "asOf": "Data as of 16 Dec 2026 04:12:00 CT"
       }
     },
     {
