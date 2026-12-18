@@ -1,0 +1,342 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="1038" viewBox="0 0 1260 1038" font-family="Arial,Helvetica,sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24" y="38" font-size="24" font-weight="bold" fill="#111">COT Index Heatmap — CFTC positions Wed 2026-12-16, published Fri 2026-12-18 15:30 ET</text>
+<text x="24" y="64" font-size="15" fill="#444">Self-made from CFTC official data (InsiderWeek heatmap table unavailable). Index 0-100: 100 = most net-long of lookback. Commercials high + specs low = contrarian bullish.</text>
+<text x="515" y="92" font-size="14" font-weight="bold" text-anchor="middle" fill="#222">Commercials 26w</text>
+<text x="695" y="92" font-size="14" font-weight="bold" text-anchor="middle" fill="#222">Large specs 52w</text>
+<text x="875" y="92" font-size="14" font-weight="bold" text-anchor="middle" fill="#222">Managed money 52w</text>
+<text x="1065" y="92" font-size="14" font-weight="bold" text-anchor="middle" fill="#222">Leveraged funds 52w</text>
+<text x="24" y="92" font-size="14" font-weight="bold" fill="#222">Market</text>
+<rect x="16" y="104" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="122" font-size="15" fill="#111">E-mini S&amp;P 500 (ES)</text>
+<rect x="460" y="106" width="110" height="22" rx="4" fill="rgb(215,127,60)"/>
+<text x="515" y="122" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">24</text>
+<rect x="640" y="106" width="110" height="22" rx="4" fill="rgb(135,200,70)"/>
+<text x="695" y="122" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">75</text>
+<rect x="820" y="106" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="122" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="106" width="110" height="22" rx="4" fill="rgb(71,200,78)"/>
+<text x="1065" y="122" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">95</text>
+<rect x="16" y="130" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="148" font-size="15" fill="#111">E-mini Nasdaq-100 (NQ)</text>
+<rect x="460" y="132" width="110" height="22" rx="4" fill="rgb(215,141,60)"/>
+<text x="515" y="148" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">29</text>
+<rect x="640" y="132" width="110" height="22" rx="4" fill="rgb(173,200,65)"/>
+<text x="695" y="148" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">63</text>
+<rect x="820" y="132" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="148" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="132" width="110" height="22" rx="4" fill="rgb(77,200,77)"/>
+<text x="1065" y="148" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">93</text>
+<rect x="16" y="156" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="174" font-size="15" fill="#111">E-mini Dow (YM)</text>
+<rect x="460" y="158" width="110" height="22" rx="4" fill="rgb(71,200,78)"/>
+<text x="515" y="174" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">95</text>
+<rect x="640" y="158" width="110" height="22" rx="4" fill="rgb(215,174,60)"/>
+<text x="695" y="174" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">41</text>
+<rect x="820" y="158" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="174" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="158" width="110" height="22" rx="4" fill="rgb(55,200,80)"/>
+<text x="1065" y="174" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">100</text>
+<rect x="16" y="182" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="200" font-size="15" fill="#111">E-mini Russell 2000 (RTY)</text>
+<rect x="460" y="184" width="110" height="22" rx="4" fill="rgb(215,132,60)"/>
+<text x="515" y="200" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">26</text>
+<rect x="640" y="184" width="110" height="22" rx="4" fill="rgb(167,200,66)"/>
+<text x="695" y="200" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">65</text>
+<rect x="820" y="184" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="200" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="184" width="110" height="22" rx="4" fill="rgb(55,200,80)"/>
+<text x="1065" y="200" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">100</text>
+<rect x="16" y="208" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="226" font-size="15" fill="#111">10-Year T-Note</text>
+<rect x="460" y="210" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="515" y="226" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="640" y="210" width="110" height="22" rx="4" fill="rgb(135,200,70)"/>
+<text x="695" y="226" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">75</text>
+<rect x="820" y="210" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="226" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="210" width="110" height="22" rx="4" fill="rgb(215,88,60)"/>
+<text x="1065" y="226" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">10</text>
+<rect x="16" y="234" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="252" font-size="15" fill="#111">30-Year T-Bond</text>
+<rect x="460" y="236" width="110" height="22" rx="4" fill="rgb(215,76,60)"/>
+<text x="515" y="252" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">6</text>
+<rect x="640" y="236" width="110" height="22" rx="4" fill="rgb(99,200,74)"/>
+<text x="695" y="252" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">86</text>
+<rect x="820" y="236" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="252" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="236" width="110" height="22" rx="4" fill="rgb(106,200,73)"/>
+<text x="1065" y="252" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">84</text>
+<rect x="16" y="260" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="278" font-size="15" fill="#111">5-Year T-Note</text>
+<rect x="460" y="262" width="110" height="22" rx="4" fill="rgb(80,200,76)"/>
+<text x="515" y="278" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">92</text>
+<rect x="640" y="262" width="110" height="22" rx="4" fill="rgb(151,200,68)"/>
+<text x="695" y="278" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">70</text>
+<rect x="820" y="262" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="278" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="262" width="110" height="22" rx="4" fill="rgb(151,200,68)"/>
+<text x="1065" y="278" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">70</text>
+<rect x="16" y="286" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="304" font-size="15" fill="#111">US Dollar Index (DXY)</text>
+<rect x="460" y="288" width="110" height="22" rx="4" fill="rgb(215,174,60)"/>
+<text x="515" y="304" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">41</text>
+<rect x="640" y="288" width="110" height="22" rx="4" fill="rgb(109,200,73)"/>
+<text x="695" y="304" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">83</text>
+<rect x="820" y="288" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="304" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="288" width="110" height="22" rx="4" fill="rgb(163,200,66)"/>
+<text x="1065" y="304" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">66</text>
+<rect x="16" y="312" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="330" font-size="15" fill="#111">Euro FX (EUR)</text>
+<rect x="460" y="314" width="110" height="22" rx="4" fill="rgb(199,200,62)"/>
+<text x="515" y="330" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">55</text>
+<rect x="640" y="314" width="110" height="22" rx="4" fill="rgb(215,124,60)"/>
+<text x="695" y="330" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">23</text>
+<rect x="820" y="314" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="330" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="314" width="110" height="22" rx="4" fill="rgb(215,65,60)"/>
+<text x="1065" y="330" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">2</text>
+<rect x="16" y="338" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="356" font-size="15" fill="#111">Japanese Yen (JPY)</text>
+<rect x="460" y="340" width="110" height="22" rx="4" fill="rgb(215,194,60)"/>
+<text x="515" y="356" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">48</text>
+<rect x="640" y="340" width="110" height="22" rx="4" fill="rgb(195,200,62)"/>
+<text x="695" y="356" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">56</text>
+<rect x="820" y="340" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="356" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="340" width="110" height="22" rx="4" fill="rgb(173,200,65)"/>
+<text x="1065" y="356" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">63</text>
+<rect x="16" y="364" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="382" font-size="15" fill="#111">British Pound (GBP)</text>
+<rect x="460" y="366" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="515" y="382" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="640" y="366" width="110" height="22" rx="4" fill="rgb(55,200,80)"/>
+<text x="695" y="382" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">100</text>
+<rect x="820" y="366" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="382" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="366" width="110" height="22" rx="4" fill="rgb(215,121,60)"/>
+<text x="1065" y="382" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">22</text>
+<rect x="16" y="390" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="408" font-size="15" fill="#111">Gold</text>
+<rect x="460" y="392" width="110" height="22" rx="4" fill="rgb(109,200,73)"/>
+<text x="515" y="408" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">83</text>
+<rect x="640" y="392" width="110" height="22" rx="4" fill="rgb(215,107,60)"/>
+<text x="695" y="408" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">17</text>
+<rect x="820" y="392" width="110" height="22" rx="4" fill="rgb(215,146,60)"/>
+<text x="875" y="408" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">31</text>
+<rect x="1010" y="392" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="408" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="416" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="434" font-size="15" fill="#111">Silver</text>
+<rect x="460" y="418" width="110" height="22" rx="4" fill="rgb(58,200,79)"/>
+<text x="515" y="434" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">99</text>
+<rect x="640" y="418" width="110" height="22" rx="4" fill="rgb(215,71,60)"/>
+<text x="695" y="434" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">4</text>
+<rect x="820" y="418" width="110" height="22" rx="4" fill="rgb(215,71,60)"/>
+<text x="875" y="434" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">4</text>
+<rect x="1010" y="418" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="434" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="442" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="460" font-size="15" fill="#111">Copper</text>
+<rect x="460" y="444" width="110" height="22" rx="4" fill="rgb(71,200,78)"/>
+<text x="515" y="460" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">95</text>
+<rect x="640" y="444" width="110" height="22" rx="4" fill="rgb(215,79,60)"/>
+<text x="695" y="460" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">7</text>
+<rect x="820" y="444" width="110" height="22" rx="4" fill="rgb(215,76,60)"/>
+<text x="875" y="460" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">6</text>
+<rect x="1010" y="444" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="460" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="468" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="486" font-size="15" fill="#111">Crude Oil WTI</text>
+<rect x="460" y="470" width="110" height="22" rx="4" fill="rgb(55,200,80)"/>
+<text x="515" y="486" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">100</text>
+<rect x="640" y="470" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="695" y="486" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="820" y="470" width="110" height="22" rx="4" fill="rgb(215,76,60)"/>
+<text x="875" y="486" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">6</text>
+<rect x="1010" y="470" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="486" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="494" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="512" font-size="15" fill="#111">Natural Gas</text>
+<rect x="460" y="496" width="110" height="22" rx="4" fill="rgb(128,200,70)"/>
+<text x="515" y="512" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">77</text>
+<rect x="640" y="496" width="110" height="22" rx="4" fill="rgb(215,118,60)"/>
+<text x="695" y="512" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">21</text>
+<rect x="820" y="496" width="110" height="22" rx="4" fill="rgb(215,79,60)"/>
+<text x="875" y="512" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">7</text>
+<rect x="1010" y="496" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="512" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="520" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="538" font-size="15" fill="#111">Bitcoin</text>
+<rect x="460" y="522" width="110" height="22" rx="4" fill="rgb(55,200,80)"/>
+<text x="515" y="538" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">100</text>
+<rect x="640" y="522" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="695" y="538" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="820" y="522" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="538" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="522" width="110" height="22" rx="4" fill="rgb(112,200,72)"/>
+<text x="1065" y="538" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">82</text>
+<rect x="16" y="546" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="564" font-size="15" fill="#111">VIX Futures</text>
+<rect x="460" y="548" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="515" y="564" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="640" y="548" width="110" height="22" rx="4" fill="rgb(64,200,78)"/>
+<text x="695" y="564" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">97</text>
+<rect x="820" y="548" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="564" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="548" width="110" height="22" rx="4" fill="rgb(163,200,66)"/>
+<text x="1065" y="564" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">66</text>
+<rect x="16" y="572" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="590" font-size="15" fill="#111">Corn</text>
+<rect x="460" y="574" width="110" height="22" rx="4" fill="rgb(55,200,80)"/>
+<text x="515" y="590" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">100</text>
+<rect x="640" y="574" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="695" y="590" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="820" y="574" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="875" y="590" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="1010" y="574" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="590" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="598" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="616" font-size="15" fill="#111">Wheat SRW</text>
+<rect x="460" y="600" width="110" height="22" rx="4" fill="rgb(74,200,77)"/>
+<text x="515" y="616" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">94</text>
+<rect x="640" y="600" width="110" height="22" rx="4" fill="rgb(215,138,60)"/>
+<text x="695" y="616" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">28</text>
+<rect x="820" y="600" width="110" height="22" rx="4" fill="rgb(215,130,60)"/>
+<text x="875" y="616" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">25</text>
+<rect x="1010" y="600" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="616" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="624" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="642" font-size="15" fill="#111">KC Wheat HRW</text>
+<rect x="460" y="626" width="110" height="22" rx="4" fill="rgb(55,200,80)"/>
+<text x="515" y="642" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">100</text>
+<rect x="640" y="626" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="695" y="642" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="820" y="626" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="875" y="642" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="1010" y="626" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="642" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="650" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="668" font-size="15" fill="#111">Soybeans</text>
+<rect x="460" y="652" width="110" height="22" rx="4" fill="rgb(170,200,65)"/>
+<text x="515" y="668" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">64</text>
+<rect x="640" y="652" width="110" height="22" rx="4" fill="rgb(215,163,60)"/>
+<text x="695" y="668" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">37</text>
+<rect x="820" y="652" width="110" height="22" rx="4" fill="rgb(215,183,60)"/>
+<text x="875" y="668" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">44</text>
+<rect x="1010" y="652" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="668" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="676" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="694" font-size="15" fill="#111">Soybean Meal</text>
+<rect x="460" y="678" width="110" height="22" rx="4" fill="rgb(215,200,60)"/>
+<text x="515" y="694" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">50</text>
+<rect x="640" y="678" width="110" height="22" rx="4" fill="rgb(160,200,66)"/>
+<text x="695" y="694" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">67</text>
+<rect x="820" y="678" width="110" height="22" rx="4" fill="rgb(160,200,66)"/>
+<text x="875" y="694" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">67</text>
+<rect x="1010" y="678" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="694" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="702" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="720" font-size="15" fill="#111">Soybean Oil</text>
+<rect x="460" y="704" width="110" height="22" rx="4" fill="rgb(58,200,79)"/>
+<text x="515" y="720" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">99</text>
+<rect x="640" y="704" width="110" height="22" rx="4" fill="rgb(215,155,60)"/>
+<text x="695" y="720" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">34</text>
+<rect x="820" y="704" width="110" height="22" rx="4" fill="rgb(215,135,60)"/>
+<text x="875" y="720" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">27</text>
+<rect x="1010" y="704" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="720" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="728" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="746" font-size="15" fill="#111">Cotton</text>
+<rect x="460" y="730" width="110" height="22" rx="4" fill="rgb(192,200,62)"/>
+<text x="515" y="746" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">57</text>
+<rect x="640" y="730" width="110" height="22" rx="4" fill="rgb(119,200,72)"/>
+<text x="695" y="746" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">80</text>
+<rect x="820" y="730" width="110" height="22" rx="4" fill="rgb(80,200,76)"/>
+<text x="875" y="746" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">92</text>
+<rect x="1010" y="730" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="746" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="754" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="772" font-size="15" fill="#111">Platinum</text>
+<rect x="460" y="756" width="110" height="22" rx="4" fill="rgb(55,200,80)"/>
+<text x="515" y="772" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">100</text>
+<rect x="640" y="756" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="695" y="772" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="820" y="756" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="875" y="772" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="1010" y="756" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="772" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="780" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="798" font-size="15" fill="#111">Palladium</text>
+<rect x="460" y="782" width="110" height="22" rx="4" fill="rgb(61,200,79)"/>
+<text x="515" y="798" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">98</text>
+<rect x="640" y="782" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="695" y="798" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="820" y="782" width="110" height="22" rx="4" fill="rgb(215,62,60)"/>
+<text x="875" y="798" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">1</text>
+<rect x="1010" y="782" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="798" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="806" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="824" font-size="15" fill="#111">Mexican Peso</text>
+<rect x="460" y="808" width="110" height="22" rx="4" fill="rgb(55,200,80)"/>
+<text x="515" y="824" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">100</text>
+<rect x="640" y="808" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="695" y="824" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="820" y="808" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="824" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="808" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="1065" y="824" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="16" y="832" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="850" font-size="15" fill="#111">Brazilian Real</text>
+<rect x="460" y="834" width="110" height="22" rx="4" fill="rgb(61,200,79)"/>
+<text x="515" y="850" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">98</text>
+<rect x="640" y="834" width="110" height="22" rx="4" fill="rgb(215,68,60)"/>
+<text x="695" y="850" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">3</text>
+<rect x="820" y="834" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="850" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="834" width="110" height="22" rx="4" fill="rgb(215,160,60)"/>
+<text x="1065" y="850" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">36</text>
+<rect x="16" y="858" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="876" font-size="15" fill="#111">Coffee C</text>
+<rect x="460" y="860" width="110" height="22" rx="4" fill="rgb(67,200,78)"/>
+<text x="515" y="876" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">96</text>
+<rect x="640" y="860" width="110" height="22" rx="4" fill="rgb(215,68,60)"/>
+<text x="695" y="876" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">3</text>
+<rect x="820" y="860" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="875" y="876" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="1010" y="860" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="876" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="884" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="902" font-size="15" fill="#111">MSCI EM</text>
+<rect x="460" y="886" width="110" height="22" rx="4" fill="rgb(64,200,78)"/>
+<text x="515" y="902" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">97</text>
+<rect x="640" y="886" width="110" height="22" rx="4" fill="rgb(215,62,60)"/>
+<text x="695" y="902" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">1</text>
+<rect x="820" y="886" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="875" y="902" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="1010" y="886" width="110" height="22" rx="4" fill="rgb(215,107,60)"/>
+<text x="1065" y="902" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">17</text>
+<rect x="16" y="910" width="1228" height="26" fill="#f6f6f6"/>
+<text x="24" y="928" font-size="15" fill="#111">Lean Hogs</text>
+<rect x="460" y="912" width="110" height="22" rx="4" fill="rgb(215,200,60)"/>
+<text x="515" y="928" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">50</text>
+<rect x="640" y="912" width="110" height="22" rx="4" fill="rgb(215,93,60)"/>
+<text x="695" y="928" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">12</text>
+<rect x="820" y="912" width="110" height="22" rx="4" fill="rgb(215,74,60)"/>
+<text x="875" y="928" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">5</text>
+<rect x="1010" y="912" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="928" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<rect x="16" y="936" width="1228" height="26" fill="#ffffff"/>
+<text x="24" y="954" font-size="15" fill="#111">Live Cattle</text>
+<rect x="460" y="938" width="110" height="22" rx="4" fill="rgb(55,200,80)"/>
+<text x="515" y="954" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">100</text>
+<rect x="640" y="938" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="695" y="954" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="820" y="938" width="110" height="22" rx="4" fill="rgb(215,60,60)"/>
+<text x="875" y="954" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">0</text>
+<rect x="1010" y="938" width="110" height="22" rx="4" fill="#e8e8e8"/>
+<text x="1065" y="954" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">—</text>
+<text x="24" y="990" font-size="14" fill="#444">Extremes: WTI/Silver/Platinum/Copper/Corn/KC Wheat commercials 95-100, specs 0-7. 30Y commercials 6/specs 86. VIX specs 97. ES lev funds 95 = least net-short 52w (still -176,284).</text>
+<text x="24" y="1012" font-size="13" fill="#777">Source: CFTC COT 2026-12-16 via FuturesBench heatmap + InsiderWeek per-market cross-check (DXY/EUR exact match). Changes vs Mon 2026-12-14 snapshot (semiweekly).</text>
+</svg>
