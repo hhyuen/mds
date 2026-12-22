@@ -1,5 +1,5 @@
 {
-  "finishedAt": "2026-12-21T22:19:33.589Z",
+  "finishedAt": "2026-12-22T22:20:08.959Z",
   "results": [
     {
       "name": "Finviz Economic Calendar",
@@ -83,16 +83,14 @@
         "url": "https://stockcharts.com/freecharts/yieldcurve/",
         "title": "Dynamic Yield Curve | StockCharts.com",
         "iframes": [
-          "https://5c6ee47ffa3055d27b97ee950f9677a0.safeframe.googlesyndication.com/safeframe/1-0-46/html/container.html",
           "",
           "about:blank",
-          "https://ads.adthrive.com/builds/core/4e0e758/html/i.html",
-          "https://ads.rapt-i-i-1.net/builds/core/4e0e758/html/i.html",
-          "https://ads.rapt-i-rnf-1.net/rnf/4e0e758/rnf.html",
-          "https://ads.adthrive.com/rnf/4e0e758/rnf.html",
+          "https://ads.adthrive.com/builds/core/7bcda2b/html/i.html",
+          "https://ads.rapt-i-i-1.net/builds/core/7bcda2b/html/i.html",
+          "https://ads.rapt-i-rnf-1.net/rnf/7bcda2b/rnf.html",
+          "https://ads.adthrive.com/rnf/7bcda2b/rnf.html",
           "",
-          "",
-          "https://5c6ee47ffa3055d27b97ee950f9677a0.safeframe.googlesyndication.com/safeframe/1-0-46/html/container.html"
+          ""
         ],
         "bodyStart": "Log In Free Trial SharpChart Go Charts & Tools Scans & Alerts Market Analysis Articles & Videos Dashboard ChartSchool Help Dynamic Yield Curve CURVE DATE COMPARE TO None 1 Month Ago 3 Months Ago 6 Months Ago Start of Year 1 Year Ago 2 Years Ago 3 Years Ago 5 Years Ago 10 Years Ago 20 Years Ago Custom Date JUMP TO Historic Moments X-AXIS Equal Scaled SPREAD Off 10Y – 2Y 10Y – 3M 30Y – 5Y PRICE CHART None (Curve Only) $SPX · S&P 500 Large Cap Index $INDU · Dow Jones Industrial Average $COMPQ · Nas",
         "screenshot": "diag-yieldcurve.png"
