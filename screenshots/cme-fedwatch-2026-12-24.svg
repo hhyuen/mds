@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="560" viewBox="0 0 1100 560">
+<rect width="1100" height="560" fill="white"/>
+<text x="550" y="50" text-anchor="middle" font-family="Arial" font-size="27" font-weight="bold">CME FedWatch — 27 Jan 2027 meeting</text>
+<text x="550" y="85" text-anchor="middle" font-family="Arial" font-size="17" fill="#666">Conditional meeting probabilities, CME official live check 2026-12-24 morning HKT</text>
+<text x="80" y="150" font-family="Arial" font-size="22">400–425 (hold 4.00–4.25%)</text>
+<rect x="80" y="168" width="125" height="52" fill="#f5d76e" stroke="#999"/>
+<text x="220" y="205" font-family="Arial" font-size="30" font-weight="bold">13.9%</text>
+<text x="80" y="280" font-family="Arial" font-size="22">425–450 (hike to 4.25–4.50%)</text>
+<rect x="80" y="298" width="775" height="52" fill="#7fd4e6" stroke="#999"/>
+<text x="870" y="335" font-family="Arial" font-size="30" font-weight="bold">86.1%</text>
+<text x="80" y="470" font-family="Arial" font-size="16" fill="#888">Previous mds capture 2026-12-24 06:19 HKT: 400–425 15.0% / 425–450 85.0% (futures moved intraday; same meeting/view)</text>
+<text x="80" y="500" font-family="Arial" font-size="16" fill="#888">Source: CME FedWatch Tool official probabilities</text>
+</svg>

@@ -984,6 +984,19 @@ async function handleFearGreed(page, site, targetFile) {
 
   const element = page.locator('div.market-tabbed-container').first();
   await element.waitFor({ state: 'visible', timeout: 15000 });
+  // 2026-12-24 fix: gauge bottom (score number) was cropped because the
+  // container is taller than the viewport / clips overflow. Grow the
+  // viewport, unclip the container, scroll it into view, then shoot.
+  await page.setViewportSize({ width: 1400, height: 1800 });
+  await element.evaluate((el) => {
+    el.style.height = 'auto';
+    el.style.maxHeight = 'none';
+    el.style.overflow = 'visible';
+    let p = el.parentElement;
+    while (p) { p.style.overflow = 'visible'; p.style.maxHeight = 'none'; p = p.parentElement; }
+    el.scrollIntoView({ block: 'start' });
+  });
+  await sleep(1000);
   await element.screenshot({ path: targetFile });
 
   console.log(`Saved Fear and Greed screenshot: ${site.file}`);
