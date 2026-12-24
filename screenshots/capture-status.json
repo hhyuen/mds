@@ -1,5 +1,5 @@
 {
-  "finishedAt": "2026-12-23T22:19:41.256Z",
+  "finishedAt": "2026-12-24T22:20:45.377Z",
   "results": [
     {
       "name": "Finviz Economic Calendar",
@@ -83,12 +83,14 @@
         "url": "https://stockcharts.com/freecharts/yieldcurve/",
         "title": "Dynamic Yield Curve | StockCharts.com",
         "iframes": [
+          "https://743e4daef5eacb45530d80da5737d88a.safeframe.googlesyndication.com/safeframe/1-0-46/html/container.html",
           "",
           "about:blank",
-          "https://ads.adthrive.com/builds/core/b8ee08c/html/i.html",
-          "https://ads.rapt-i-i-1.net/builds/core/b8ee08c/html/i.html",
-          "https://ads.rapt-i-rnf-1.net/rnf/b8ee08c/rnf.html",
-          "https://ads.adthrive.com/rnf/b8ee08c/rnf.html",
+          "https://ads.adthrive.com/builds/core/bf131b3/html/i.html",
+          "https://ads.rapt-i-i-1.net/builds/core/bf131b3/html/i.html",
+          "https://ads.rapt-i-rnf-1.net/rnf/bf131b3/rnf.html",
+          "https://ads.adthrive.com/rnf/bf131b3/rnf.html",
+          "",
           "",
           ""
         ],
