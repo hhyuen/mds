@@ -1,5 +1,5 @@
 {
-  "finishedAt": "2026-12-26T05:35:01.282Z",
+  "finishedAt": "2026-12-26T06:30:24.961Z",
   "results": [
     {
       "name": "Finviz Economic Calendar",
@@ -34,25 +34,7 @@
     {
       "name": "AAII Sentiment Survey",
       "file": "aaii.png",
-      "ok": false,
-      "error": "AAII: all sources failed — AAII: official page has no Recent weekly results (bot wall?) | AAII via insights.aaii.com feed: AAII latest week is 10 days old (stale) | AAII via surveys.bluemagicai.com: bluemagicai: votes.recent JSON not found | AAII via IdleChats: page.evaluate: TypeError: Failed to fetch\n    at i (https://idlechats.com/js/data-auth.min.js?v=9bd5d329:1:332)\n    at window.fetch (https://idlechats.com/js/data-auth.min.js?v=9bd5d329:1:383)\n    at eval (eval at evaluate (:311:30), <anonymous>:2:21)\n    at UtilityScript.evaluate (<anonymous>:313:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)",
-      "diag": {
-        "url": "https://idlechats.com/en/aaii-sentiment",
-        "title": "AAII Market Sentiment Survey - IdleChats",
-        "iframes": [
-          "https://googleads.g.doubleclick.net/pagead/ads?client=ca-pub-4339792284580416&output=html&adk=1812271804&adf=3025194257&abgtt=6&lmt=1798262996&plat=9%3A32%2C16%3A8388608%2C17%3A32%2C24%3A32%2C25%3A32%2C30%3A1081344%2C32%3A32%2C41%3A32%2C42%3A32%2C43%3A32%2C44%3A32&format=0x0&url=https%3A%2F%2Fidlechats.com%2Fen%2Faaii-sentiment&pra=5&aiof=14&asro=0&aimartd=4&aieuf=1&aicrs=1&uach=WyJXaW5kb3dzIiwiMTAuMCIsIng4NiIsIiIsIjE1OS4wLjgxNTQuNTgiLG51bGwsMCxudWxsLCI2NCIsW1siR29vZ2xlIENocm9tZSIsIjE1OS4wLjgxNTQuNTgiXSxbIk5vdC9BKUJyYW5kIiwiOC4wLjAuMCJdLFsiQ2hyb21pdW0iLCIxNTkuMC44MTU0LjU4Il1dLDBd&dt=1798262996213&bpp=51&bdt=61&idt=107&shv=r20261217&mjsv=m202612100101&ptt=9&saldr=aa&abxe=1&cookie=ID%3De550c168f0404349%3AT%3D1798262849%3ART%3D1798262849%3AS%3DALNI_MYTDoPfGn5bcSX-o6KkfhpzeL-1uQ&gpic=UID%3D000016f06d9757ab%3AT%3D1798262849%3ART%3D1798262849%3AS%3DALNI_Ma7cl5ugdIt8c4-clmyxsxnvTGdJA&eo_id_str=ID%3Dca4738b66d427e24%3AT%3D1798262849%3ART%3D1798262849%3AS%3DAIbYwBIJON8lHMeHhXjgPgw98-jo&nras=1&correlator=1530977670042&frm=20&pv=2&u_tz=0&u_his=5&u_h=1500&u_w=1800&u_ah=1500&u_aw=1800&u_cd=24&u_sd=1&dmc=16&adx=-12245933&ady=-12245933&biw=1800&bih=1500&scr_x=0&scr_y=0&eid=95413099%2C95413381%2C95414174%2C95414191%2C42533294%2C95407211&oid=2&pvsid=4127604077370699&tmod=500756934&uas=0&nvt=7&fsapi=1&fc=1920&brdim=10%2C10%2C10%2C10%2C1800%2C0%2C1800%2C1500%2C1800%2C1500&vis=1&rsz=%7C%7Cs%7C&abl=NS&fu=32768&bc=31&plas=209x1352_l%7C236x1352_r&bz=1&ifi=1&uci=a!1&fsb=1&dtd=182",
-          "",
-          "",
-          "about:blank",
-          "about:blank",
-          "about:blank",
-          "https://www.google.com/recaptcha/api2/aframe",
-          "https://googleads.g.doubleclick.net/pagead/html/r20261217/r20190131/zrt_lookup_fy2021.html",
-          "https://googleads.g.doubleclick.net/pagead/html/r20261217/r20190131/zrt_lookup_fy2021.html#RS-0-&adk=1812271808&client=ca-pub-4339792284580416&fa=8&ifi=4&uci=a!4"
-        ],
-        "bodyStart": "IdleChats 📊 Market Info 🧘 Focus & Leisure 🛠 Productivity Tools 🔍 Search tools Ctrl K 🔔 🌐 繁體中文 Home › Market Info › AAII Sentiment Survey AAII Sentiment Survey ☆ Add to favorites Retail investor sentiment index and market bull/bear indicators.Start Investing ⚠️ Risk disclaimer: data is for reference only and should not be used for any financial decision. Chart Mode Table Mode Source: AAII Investor Sentiment Survey. Updated weekly. Data is for reference only; official announcements prevail. ",
-        "screenshot": "diag-aaii.png"
-      }
+      "ok": true
     },
     {
       "name": "Total Put/Call Ratio",
@@ -70,7 +52,7 @@
       "ok": true,
       "fedwatch": {
         "source": "official QuikStrike data, rendered",
-        "asOf": "Data as of 25 Dec 2026 11:19:38 CT"
+        "asOf": "Data as of 26 Dec 2026 12:14:51 CT"
       }
     },
     {
@@ -96,24 +78,7 @@
     {
       "name": "Dynamic Yield Curve",
       "file": "yieldcurve.png",
-      "ok": false,
-      "error": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('canvas').first() to be visible\n",
-      "diag": {
-        "url": "https://stockcharts.com/freecharts/yieldcurve/",
-        "title": "Dynamic Yield Curve | StockCharts.com",
-        "iframes": [
-          "",
-          "about:blank",
-          "https://ads.adthrive.com/builds/core/9bff572/html/i.html",
-          "https://ads.rapt-i-i-1.net/builds/core/9bff572/html/i.html",
-          "https://ads.rapt-i-rnf-1.net/rnf/9bff572/rnf.html",
-          "https://ads.adthrive.com/rnf/9bff572/rnf.html",
-          "",
-          ""
-        ],
-        "bodyStart": "Log In Free Trial SharpChart Go Charts & Tools Scans & Alerts Market Analysis Articles & Videos Dashboard ChartSchool Help Dynamic Yield Curve CURVE DATE COMPARE TO None 1 Month Ago 3 Months Ago 6 Months Ago Start of Year 1 Year Ago 2 Years Ago 3 Years Ago 5 Years Ago 10 Years Ago 20 Years Ago Custom Date JUMP TO Historic Moments X-AXIS Equal Scaled SPREAD Off 10Y – 2Y 10Y – 3M 30Y – 5Y PRICE CHART None (Curve Only) $SPX · S&P 500 Large Cap Index $INDU · Dow Jones Industrial Average $COMPQ · Nas",
-        "screenshot": "diag-yieldcurve.png"
-      }
+      "ok": true
     },
     {
       "name": "SP500 Percent Above 50/200 MA",
