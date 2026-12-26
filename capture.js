@@ -206,7 +206,7 @@ async function fetchAAIIInsightsFeed() {
 }
 
 async function fetchAAIIBlueMagic() {
-  const html = await fetchText('https://surveys.bluemagicai.com/', 60000);
+  const html = await fetchText('https://sentiment.bluemagicai.com/', 60000);
   const i = html.indexOf('"votes":{"recent"');
   if (i < 0) throw new Error('bluemagicai: votes.recent JSON not found');
   const seg = html.slice(i, i + 20000);
@@ -277,6 +277,12 @@ async function handleAAII(page, site, targetFile) {
   let source = 'AAII';
   const attempts = [
     ['AAII', async () => {
+      const html = await fetchText(site.url, 30000);
+      const r = parseAAIIOfficial(stripTags(html).replace(/\s+/g, ' '));
+      if (!r) throw new Error('official fetch has no Recent weekly results (bot wall?)');
+      return r;
+    }],
+    ['AAII (browser)', async () => {
       await page.goto(site.url, { waitUntil: 'domcontentloaded', timeout: 90000 });
       await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
       const text = await page.evaluate(() => document.body ? document.body.innerText : '');
@@ -285,7 +291,7 @@ async function handleAAII(page, site, targetFile) {
       return r;
     }],
     ['AAII via insights.aaii.com feed', () => fetchAAIIInsightsFeed()],
-    ['AAII via surveys.bluemagicai.com', () => fetchAAIIBlueMagic()],
+    ['AAII via sentiment.bluemagicai.com', () => fetchAAIIBlueMagic()],
     ['AAII via IdleChats', () => fetchAAIIIdleChats(page)]
   ];
   const errors = [];
@@ -334,6 +340,105 @@ async function handleAAII(page, site, targetFile) {
   </div></body></html>`;
   const box = await renderCard(page, html, targetFile, 900);
   console.log(`Saved AAII card (self-rendered, ${source}, latest ${fmt(rows[0].date)} ${rows[0].bullish}/${rows[0].neutral}/${rows[0].bearish}, ${Math.round(box.width)}x${Math.round(box.height)})`);
+}
+
+// ---------- Dynamic Yield Curve ----------
+// StockCharts removed freecharts/yieldcurve.php (404 since 2026-12), so
+// self-render from U.S. Treasury daily par yield curve rates (official
+// yield.xml, current month). Latest + ~1 week ago + first entry of month.
+
+const YC_TENORS = [
+  ['1M', 'BC_1MONTH', 1/12], ['2M', 'BC_2MONTH', 2/12],
+  ['3M', 'BC_3MONTH', 0.25], ['6M', 'BC_6MONTH', 0.5],
+  ['1Y', 'BC_1YEAR', 1], ['2Y', 'BC_2YEAR', 2], ['3Y', 'BC_3YEAR', 3],
+  ['5Y', 'BC_5YEAR', 5], ['7Y', 'BC_7YEAR', 7], ['10Y', 'BC_10YEAR', 10],
+  ['20Y', 'BC_20YEAR', 20], ['30Y', 'BC_30YEAR', 30]
+];
+
+async function fetchYieldCurve() {
+  const xml = await fetchText(
+    'https://home.treasury.gov/sites/default/files/interest-rates/yield.xml', 30000);
+  const days = [];
+  for (const m of xml.matchAll(/<G_NEW_DATE>([\s\S]*?)<\/G_NEW_DATE>/g)) {
+    const seg = m[1];
+    const dm = seg.match(/<NEW_DATE>(\d{2})-(\d{2})-(\d{4})<\/NEW_DATE>/);
+    if (!dm) continue;
+    const rates = {};
+    for (const [label, tag] of YC_TENORS) {
+      const rm = seg.match(new RegExp(`<${tag}>([\\d.]+)</${tag}>`));
+      if (rm) rates[label] = +rm[1];
+    }
+    if (Object.keys(rates).length >= 10) {
+      days.push({ date: new Date(Date.UTC(+dm[3], +dm[1] - 1, +dm[2])), rates });
+    }
+  }
+  days.sort((a, b) => a.date - b.date);
+  if (!days.length) throw new Error('Treasury yield.xml: no curve days parsed');
+  const latest = days[days.length - 1];
+  const ageDays = (Date.now() - latest.date.getTime()) / 86400000;
+  if (ageDays > 10) throw new Error(`Treasury yield curve latest ${latest.date.toISOString().slice(0,10)} is ${ageDays.toFixed(0)} days old (stale)`);
+  for (const [label] of YC_TENORS) {
+    const v = latest.rates[label];
+    if (v == null || v < 0 || v > 15) throw new Error(`Treasury yield ${label} bad/missing: ${v}`);
+  }
+  return days;
+}
+
+async function handleYieldCurve(page, site, targetFile) {
+  const days = await fetchYieldCurve();
+  const latest = days[days.length - 1];
+  const weekAgo = days[Math.max(0, days.length - 6)];
+  const monthStart = days[0];
+  const fmt = d => d.toISOString().slice(0, 10);
+  const W = 900, H = 520, L = 70, R = 30, T = 30, B = 60;
+  const all = days.flatMap(d => Object.values(d.rates));
+  let lo = Math.floor((Math.min(...all) - 0.2) * 2) / 2;
+  let hi = Math.ceil((Math.max(...all) + 0.2) * 2) / 2;
+  const x = yrs => L + (Math.log(yrs) - Math.log(1/12)) /
+    (Math.log(30) - Math.log(1/12)) * (W - L - R);
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const line = (d, color, width) => {
+    const pts = YC_TENORS.filter(([l]) => d.rates[l] != null)
+      .map(([l, , yrs]) => `${x(yrs).toFixed(1)},${y(d.rates[l]).toFixed(1)}`).join(' ');
+    const dots = YC_TENORS.filter(([l]) => d.rates[l] != null)
+      .map(([l, , yrs]) => `<circle cx="${x(yrs).toFixed(1)}" cy="${y(d.rates[l]).toFixed(1)}" r="4" fill="${color}"/>`).join('');
+    return `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="${width}"/>${dots}`;
+  };
+  let grid = '';
+  for (let v = lo; v <= hi + 1e-9; v += 0.5) {
+    grid += `<line x1="${L}" y1="${y(v)}" x2="${W-R}" y2="${y(v)}" stroke="#e3e6ea"/>` +
+      `<text x="${L-8}" y="${y(v)+5}" text-anchor="end" font-size="15" fill="#5b6b7a">${v.toFixed(1)}%</text>`;
+  }
+  const xlabels = YC_TENORS.map(([l, , yrs]) =>
+    `<text x="${x(yrs)}" y="${H-B+26}" text-anchor="middle" font-size="15" fill="#5b6b7a">${l}</text>`).join('');
+  const labels = YC_TENORS.map(([l, , yrs]) =>
+    `<text x="${x(yrs)}" y="${y(latest.rates[l])-12}" text-anchor="middle" font-size="15" font-weight="700" fill="#1565c0">${latest.rates[l].toFixed(2)}</text>`).join('');
+  const table = YC_TENORS.map(([l]) =>
+    `<td>${l}<br><b>${latest.rates[l].toFixed(2)}%</b></td>`).join('');
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+    body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#111}
+    #card{width:980px;padding:32px 40px;border:1px solid #ddd;border-radius:18px;background:#fff;box-sizing:border-box}
+    .kicker{letter-spacing:2px;color:#5b6b7a;font-size:19px;font-weight:700}
+    .title{font-size:30px;font-weight:700;margin:8px 0 4px}
+    .legend{font-size:18px;margin:10px 0 6px}
+    table{border-collapse:collapse;margin-top:14px;width:100%}
+    td{border:1px solid #e3e6ea;text-align:center;padding:8px 2px;font-size:16px;color:#5b6b7a}
+    td b{color:#111;font-size:18px}
+    .src{color:#888;font-size:15px;margin-top:14px}
+  </style></head><body><div id="card">
+    <div class="kicker">U.S. TREASURY DAILY PAR YIELD CURVE</div>
+    <div class="title">Yield Curve — ${fmt(latest.date)}</div>
+    <div class="legend"><span style="color:#1565c0">━</span> ${fmt(latest.date)}
+      &nbsp;<span style="color:#ef6c00">━</span> ${fmt(weekAgo.date)} (~1w ago)
+      &nbsp;<span style="color:#9e9e9e">━</span> ${fmt(monthStart.date)} (month start)</div>
+    <svg width="${W}" height="${H}">${grid}
+      ${line(monthStart, '#9e9e9e', 2)}${line(weekAgo, '#ef6c00', 2)}
+      ${line(latest, '#1565c0', 3.5)}${labels}${xlabels}</svg>
+    <table><tr>${table}</tr></table>
+    <div class="src">Source: U.S. Treasury daily par yield curve rates (home.treasury.gov yield.xml), latest ${fmt(latest.date)}. Self-rendered; StockCharts yield curve page removed.</div>
+  </div></body></html>`;
+  const box = await renderCard(page, html, targetFile, 980);
+  console.log(`Saved Yield Curve card (self-rendered, Treasury ${fmt(latest.date)}, 10Y ${latest.rates['10Y']}%, ${Math.round(box.width)}x${Math.round(box.height)})`);
 }
 
 // ---------- CME FedWatch ----------
@@ -1072,6 +1177,10 @@ async function handleDefault(page, site, targetFile) {
 }
 
 async function runCapture(page, site, targetFile) {
+  // Self-rendered handlers fetch their own data; an initial goto to a
+  // bot-walled/removed page must not block them.
+  const selfRender = ['AAII Sentiment Survey', 'CME FedWatch Tool', 'Dynamic Yield Curve'];
+  if (!selfRender.includes(site.name)) {
   await page.goto(site.url, {
     waitUntil: 'domcontentloaded',
     timeout: 90000
@@ -1079,9 +1188,12 @@ async function runCapture(page, site, targetFile) {
 
   await sleep(site.waitAfterLoadMs || 5000);
   await dismissCommonPopups(page);
+  }
 
   if (site.name === 'AAII Sentiment Survey') {
     await handleAAII(page, site, targetFile);
+  } else if (site.name === 'Dynamic Yield Curve') {
+    await handleYieldCurve(page, site, targetFile);
   } else if (site.name === 'CME FedWatch Tool') {
     await handleCME(page, site, targetFile);
   } else if (site.name === 'Yahoo Earnings Calendar') {
